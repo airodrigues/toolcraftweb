@@ -1,0 +1,95 @@
+/*
+ * Design tokens — "Workshop" (light) / "Night Shift" (dark). Spec §8.
+ * Contrast (WCAG 2.1 AA) is documented per pair in the Task 2 report.
+ * `--accent` is for large text (>= 24px, or >= 18.66px bold) and non-text UI only;
+ * small accent-colored text must use `--accent-text`.
+ */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --paper: #f4efe6;
+  --ink: #1b1a17;
+  --muted: #4a463f;
+  --card: #fffdf8;
+  --accent: #e4572e;
+  --accent-text: #b83d18;
+  --grid: rgba(27, 26, 23, 0.06);
+  /* derived */
+  --paper-sunk: #ece5d8;
+  --ink-soft: rgba(27, 26, 23, 0.14);
+  --selection: rgba(228, 87, 46, 0.22);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #16140f;
+  --ink: #ede6d8;
+  --muted: #a79f90;
+  --card: #1f1c16;
+  --accent: #ff6b3d;
+  --accent-text: #ff8a63;
+  --grid: rgba(237, 230, 216, 0.05);
+  /* derived */
+  --paper-sunk: #110f0b;
+  --ink-soft: rgba(237, 230, 216, 0.14);
+  --selection: rgba(255, 107, 61, 0.3);
+}
+
+/* No-JS fallback: the bootstrap script normally sets data-theme before first paint. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #16140f;
+    --ink: #ede6d8;
+    --muted: #a79f90;
+    --card: #1f1c16;
+    --accent: #ff6b3d;
+    --accent-text: #ff8a63;
+    --grid: rgba(237, 230, 216, 0.05);
+    --paper-sunk: #110f0b;
+    --ink-soft: rgba(237, 230, 216, 0.14);
+    --selection: rgba(255, 107, 61, 0.3);
+  }
+}
+
+:root {
+  /* type */
+  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  /* fluid type scale (min @ 360px, max @ 1280px) */
+  --step--2: 0.6875rem; /* 11px — mono labels */
+  --step--1: 0.8125rem; /* 13px */
+  --step-0: 1rem; /* 16px — body */
+  --step-1: clamp(1.125rem, 1.07rem + 0.25vw, 1.25rem);
+  --step-2: clamp(1.375rem, 1.25rem + 0.55vw, 1.75rem);
+  --step-3: clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem);
+  --step-4: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+
+  /* 4px spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+
+  /* lines & effects */
+  --border-w: 1.5px;
+  --border: var(--border-w) solid var(--ink);
+  --border-dashed: var(--border-w) dashed var(--ink);
+  --shadow-offset: 4px 4px 0 var(--accent);
+  --shadow-offset-lg: 6px 6px 0 var(--accent);
+  --grid-size: 24px;
+  --radius: 0;
+  --container: 1120px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 160ms;
+}

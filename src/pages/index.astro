@@ -1,17 +1,217 @@
 ---
-import { SITE } from '../config';
+// Interim home page on the shared layout. Task 14 replaces the body with the full catalog.
+import Base from '../layouts/Base.astro';
+import { HUBS } from '../components/nav';
+
+const hubBlurbs: Record<string, { blurb: string; count: number; sample: string }> = {
+  '/image-converters/': {
+    blurb: 'SVG, PNG, WebP, ICO and PDF, converted on your own machine.',
+    count: 6,
+    sample: 'SVG → PNG · PNG → WebP · SVG → ICO',
+  },
+  '/text-data-tools/': {
+    blurb: 'Reshape JSON, CSV and YAML, clean up text and mint UUIDs.',
+    count: 7,
+    sample: 'JSON → CSV · Slugify · UUID v4',
+  },
+  '/css-design-tools/': {
+    blurb: 'Unit converters, ratio and bitrate calculators, shadow builders.',
+    count: 7,
+    sample: 'px → rem · 16:9 · box-shadow',
+  },
+};
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>{SITE.name}</title>
-	</head>
-	<body>
-		<h1>ToolCraftWeb</h1>
-	</body>
-</html>
+<Base
+  title="ToolCraftWeb — Free, private tools for files, data & CSS"
+  description="Convert images, reshape JSON and CSV, and build CSS values with free tools that run entirely in your browser. No uploads, no sign-up, nothing leaves your device."
+  canonicalPath="/"
+>
+  <section class="hero container">
+    <div class="copy">
+      <p class="label-mono label-accent">Catalog · 20 tools · v1</p>
+      <h1>Free, private tools for files, data &amp; CSS, <em>crafted</em> to run in your browser.</h1>
+      <p class="lede">
+        Convert, clean and calculate without handing your files to anyone. Every tool does its work right here on
+        your device.
+      </p>
+      <div class="actions">
+        <a class="btn" href="/image-converters/">Browse image tools <span aria-hidden="true">→</span></a>
+        <a class="btn-ghost" href="/text-data-tools/">Text &amp; data tools</a>
+      </div>
+    </div>
+
+    <aside class="proof card" aria-label="Privacy">
+      <p class="label-mono">Network log</p>
+      <p class="zero"><span>0</span> bytes</p>
+      <p class="zero-sub">uploaded while you use any tool.</p>
+      <ul class="facts label-mono">
+        <li><span aria-hidden="true">✓</span> Files stay on your device</li>
+        <li><span aria-hidden="true">✓</span> No account, no cookies</li>
+        <li><span aria-hidden="true">✓</span> Free, no watermarks</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="container hubs" aria-labelledby="hubs-title">
+    <h2 id="hubs-title" class="hubs-title">Pick a workbench</h2>
+    <ul class="hub-grid">
+      {
+        HUBS.map((hub, i) => {
+          const info = hubBlurbs[hub.path]!;
+          return (
+            <li>
+              <a class="card hub" href={hub.path}>
+                <span class="label-mono label-accent">
+                  {String(i + 1).padStart(2, '0')} / {info.count} tools
+                </span>
+                <h3>{hub.name}</h3>
+                <p class="muted">{info.blurb}</p>
+                <p class="sample label-mono">{info.sample}</p>
+                <span class="arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--s-10);
+    padding-block: var(--s-12) var(--s-10);
+    align-items: center;
+  }
+
+  .copy h1 {
+    margin-block: var(--s-3) var(--s-5);
+    max-width: 16ch;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4);
+    margin-top: var(--s-8);
+  }
+
+  .proof {
+    padding: var(--s-8);
+    box-shadow: var(--shadow-offset-lg);
+  }
+
+  .proof .label-mono {
+    margin: 0;
+  }
+
+  .zero {
+    margin: var(--s-2) 0 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-3);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .zero span {
+    font-size: 2.6em;
+    font-style: italic;
+    color: var(--accent);
+    margin-right: 0.08em;
+  }
+
+  .zero-sub {
+    margin: var(--s-2) 0 var(--s-6);
+    color: var(--muted);
+  }
+
+  .facts {
+    margin: 0;
+    padding: var(--s-4) 0 0;
+    list-style: none;
+    border-top: var(--border-dashed);
+    color: var(--ink);
+  }
+
+  .facts li {
+    padding-block: 6px;
+  }
+
+  .facts span {
+    color: var(--accent-text);
+    margin-right: var(--s-2);
+  }
+
+  .hubs-title {
+    margin-top: var(--s-6);
+    margin-bottom: var(--s-6);
+  }
+
+  .hub-grid {
+    display: grid;
+    gap: var(--s-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hub {
+    height: 100%;
+    padding-right: var(--s-12);
+  }
+
+  .hub h3 {
+    margin: var(--s-3) 0 var(--s-2);
+  }
+
+  .hub .muted {
+    margin-bottom: var(--s-4);
+  }
+
+  .sample {
+    margin: 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--ink-soft);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .arrow {
+    position: absolute;
+    top: var(--s-5);
+    right: var(--s-5);
+    font-family: var(--font-mono);
+    font-size: var(--step-1);
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .hub:hover .arrow {
+    transform: translateX(4px);
+    color: var(--accent-text);
+  }
+
+  @media (min-width: 640px) {
+    .hub-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      grid-template-columns: 1.35fr 1fr;
+      gap: var(--s-16);
+      padding-block: var(--s-16) var(--s-12);
+    }
+
+    .hub-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

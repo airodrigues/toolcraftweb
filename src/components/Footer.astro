@@ -1,0 +1,175 @@
+---
+import { SITE } from '../config';
+import Logo from './Logo.astro';
+import { HUBS } from './nav';
+
+const year = new Date().getFullYear();
+
+const siteLinks = [
+  { href: '/about/', label: 'About' },
+  { href: '/contact/', label: 'Contact' },
+  { href: '/privacy/', label: 'Privacy' },
+  { href: '/terms/', label: 'Terms' },
+  { href: '/sitemap-index.xml', label: 'Sitemap' },
+];
+---
+
+<footer class="site-footer">
+  <div class="container grid">
+    <div class="about">
+      <a class="brand" href="/">
+        <Logo size={22} />
+      </a>
+      <p class="pitch">Free tools for files, data and CSS, crafted to run entirely in your browser.</p>
+      <p class="badge label-mono">
+        <span class="dot" aria-hidden="true"></span>
+        Processed locally · 0 bytes sent
+      </p>
+    </div>
+
+    <nav class="col" aria-labelledby="footer-tools">
+      <p id="footer-tools" class="label-mono col-title">Tools</p>
+      <ul>
+        {
+          HUBS.map((hub) => (
+            <li>
+              <a href={hub.path}>{hub.name}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <nav class="col" aria-labelledby="footer-site">
+      <p id="footer-site" class="label-mono col-title">Site</p>
+      <ul>
+        {
+          siteLinks.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <div class="container legal">
+    <p>© {year} {SITE.name}</p>
+    <p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--s-20);
+    border-top: var(--border);
+    background: var(--card);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-8) var(--s-6);
+    padding-block: var(--s-10) var(--s-8);
+  }
+
+  .about {
+    grid-column: 1 / -1;
+  }
+
+  .brand {
+    display: inline-flex;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .pitch {
+    max-width: 36ch;
+    margin: var(--s-4) 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 6px 10px;
+    border: var(--border);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
+  }
+
+  .col-title {
+    margin: 0 0 var(--s-3);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    letter-spacing: 0.12em;
+  }
+
+  .col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .col li + li {
+    margin-top: var(--s-1);
+  }
+
+  .col a {
+    display: inline-block;
+    padding-block: 6px;
+    font-size: 0.9375rem;
+    text-decoration-color: transparent;
+  }
+
+  .col a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-6);
+    padding-block: var(--s-4) var(--s-6);
+    border-top: 1px solid var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .legal p {
+    margin: 0;
+  }
+
+  .legal a {
+    text-decoration-color: transparent;
+  }
+
+  .legal a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  @media (min-width: 640px) {
+    .grid {
+      grid-template-columns: 2fr 1fr 1fr;
+      padding-block: var(--s-12) var(--s-10);
+    }
+
+    .about {
+      grid-column: auto;
+    }
+  }
+</style>

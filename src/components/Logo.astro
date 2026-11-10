@@ -1,0 +1,73 @@
+---
+/**
+ * ToolCraftWeb wordmark (logo variant B): cut-corner accent mark + "Tool" + italic
+ * accent "Craft" in Fraunces + a mono "WEB" stamp. Scales with `size` (px of the wordmark).
+ * Exposed to assistive tech as a single image named "ToolCraftWeb".
+ */
+interface Props {
+  size?: number;
+  class?: string;
+}
+
+const { size = 24, class: className } = Astro.props;
+---
+
+<span class:list={['logo', className]} role="img" aria-label="ToolCraftWeb" style={`--logo-size:${size}px`}>
+  <span class="logo-mark" aria-hidden="true"></span>
+  <span class="logo-word" aria-hidden="true">Tool<em>Craft</em></span>
+  <span class="logo-stamp" aria-hidden="true">WEB</span>
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--logo-size) * 0.33);
+    font-size: var(--logo-size);
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .logo-mark {
+    flex: none;
+    width: calc(var(--logo-size) * 0.95);
+    height: calc(var(--logo-size) * 0.95);
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
+    transition: transform 220ms var(--ease);
+  }
+
+  .logo-word {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* Wordmark size keeps this "large text" (bold >= 18.66px), so --accent passes AA 3:1. */
+  .logo-word em {
+    font-style: italic;
+    color: var(--accent);
+    padding-right: 0.04em;
+  }
+
+  .logo-stamp {
+    align-self: flex-start;
+    margin-left: calc(var(--logo-size) * 0.12);
+    margin-top: calc(var(--logo-size) * 0.04);
+    padding: 2px 5px;
+    border: 1.5px solid currentColor;
+    font-family: var(--font-mono);
+    font-size: max(9px, calc(var(--logo-size) * 0.4583));
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    /* optically re-centre after the trailing letter-spacing */
+    padding-right: calc(5px - 0.14em);
+  }
+
+  :global(a:hover) > .logo .logo-mark {
+    transform: rotate(-8deg);
+  }
+</style>
