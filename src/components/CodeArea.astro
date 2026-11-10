@@ -9,9 +9,11 @@ interface Props {
   placeholder?: string;
   readonly?: boolean;
   rows?: number;
+  /** `soft` wraps long lines (prose); `off` (default) keeps code lines intact. */
+  wrap?: 'soft' | 'off';
 }
 
-const { id, label, placeholder, readonly = false, rows = 10 } = Astro.props;
+const { id, label, placeholder, readonly = false, rows = 10, wrap = 'off' } = Astro.props;
 const hasActions = Astro.slots.has('actions');
 ---
 
@@ -34,7 +36,7 @@ const hasActions = Astro.slots.has('actions');
     spellcheck="false"
     autocomplete="off"
     autocapitalize="off"
-    wrap="off"></textarea>
+    wrap={wrap}></textarea>
 </div>
 
 <style>

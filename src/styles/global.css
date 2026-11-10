@@ -459,6 +459,100 @@ a.card:active {
   }
 }
 
+/* Widget controls shared by the tool widgets: option groups, option chips
+   (a native radio/checkbox inside a label) and the bottom bar. */
+.widget-panes {
+  display: grid;
+  gap: var(--s-4);
+}
+
+@media (min-width: 640px) {
+  .widget-panes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* role="group"/"radiogroup" with aria-labelledby pointing at .widget-options-label. */
+.widget-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-width: 0;
+}
+
+.widget-options-label {
+  min-width: 6.5rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.opt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ink-soft);
+  background: var(--paper);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.opt:hover {
+  border-color: var(--ink);
+}
+
+.opt:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.opt:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.opt input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent-text);
+  cursor: pointer;
+}
+
+.opt input:focus-visible {
+  outline: none;
+}
+
+.widget-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px dashed var(--ink-soft);
+}
+
+.widget-stats {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
 /* ---------- Tool grids ---------- */
 .tool-grid {
   display: grid;

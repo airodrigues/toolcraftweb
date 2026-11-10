@@ -11,6 +11,9 @@
  */
 import type { EngineId } from '../data/schema';
 import PendingWidget from './PendingWidget.astro';
+import Slugify from './Slugify.astro';
+import TextTransform from './TextTransform.astro';
+import Uuid from './Uuid.astro';
 
 export type WidgetProps = {
   config: Record<string, unknown>;
@@ -21,10 +24,10 @@ export type WidgetProps = {
 export type WidgetComponent = (props: WidgetProps) => unknown;
 
 const WIDGETS: Record<EngineId, WidgetComponent> = {
-  'line-breaks': PendingWidget,
-  'extra-spaces': PendingWidget,
-  slugify: PendingWidget,
-  uuid: PendingWidget,
+  'line-breaks': TextTransform,
+  'extra-spaces': TextTransform,
+  slugify: Slugify,
+  uuid: Uuid,
   'json-to-csv': PendingWidget,
   'csv-to-json': PendingWidget,
   'yaml-to-json': PendingWidget,

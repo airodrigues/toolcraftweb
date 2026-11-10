@@ -1,0 +1,85 @@
+---
+/**
+ * Text in, cleaned text out, live (spec §7): remove-line-breaks-online
+ * (`{ engine: 'line-breaks' }`) and remove-extra-spaces-from-text
+ * (`{ engine: 'extra-spaces' }`). Behaviour: ./text-transform.client.ts.
+ */
+import CodeArea from '../components/CodeArea.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps;
+
+const { config } = Astro.props;
+const kind = config.engine === 'extra-spaces' ? 'extra-spaces' : 'line-breaks';
+
+const LINE_BREAK_MODES = [
+  { value: 'remove', label: 'Remove' },
+  { value: 'space', label: 'Replace with space', checked: true },
+  { value: 'keep-paragraphs', label: 'Keep paragraphs' },
+];
+const SPACE_OPTIONS = [
+  { name: 'collapseSpaces', label: 'Collapse spaces' },
+  { name: 'tabsToSpace', label: 'Tabs to spaces' },
+  { name: 'trimLines', label: 'Trim lines' },
+  { name: 'removeEmptyLines', label: 'Remove empty lines' },
+];
+const placeholder =
+  kind === 'line-breaks'
+    ? 'Paste text with unwanted line breaks, e.g. copied from a PDF or an email…'
+    : 'Paste text with doubled spaces, tabs or blank lines…';
+---
+
+<div class="widget tt" data-widget={kind} data-config={JSON.stringify(config)}>
+  <div class="widget-panes">
+    <CodeArea id="tt-input" label="01 — Input" placeholder={placeholder} rows={8} wrap="soft" />
+    <CodeArea id="tt-output" label="02 — Output" readonly rows={8} wrap="soft" />
+  </div>
+
+  {
+    kind === 'line-breaks' ? (
+      <div class="widget-options tt-options" role="radiogroup" aria-labelledby="tt-options-label">
+        <p class="widget-options-label label-mono" id="tt-options-label">Line breaks</p>
+        {LINE_BREAK_MODES.map((m) => (
+          <label class="opt">
+            <input type="radio" name="tt-mode" value={m.value} checked={m.checked} />
+            {m.label}
+          </label>
+        ))}
+      </div>
+    ) : (
+      <div class="widget-options tt-options" role="group" aria-labelledby="tt-options-label">
+        <p class="widget-options-label label-mono" id="tt-options-label">Clean up</p>
+        {SPACE_OPTIONS.map((o) => (
+          <label class="opt">
+            <input type="checkbox" name={o.name} checked />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    )
+  }
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Paste or type text to start</p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy</button>
+      <button type="button" class="btn-ghost" data-action="download">Download .txt</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .tt-options {
+    margin-top: var(--s-4);
+  }
+</style>
+
+<script>
+  import { mountTextTransform } from './text-transform.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>(
+    '[data-widget="line-breaks"], [data-widget="extra-spaces"]',
+  )) {
+    mountTextTransform(root);
+  }
+</script>
