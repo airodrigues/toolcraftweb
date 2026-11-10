@@ -487,6 +487,14 @@ a.card:active {
   color: var(--muted);
 }
 
+/* Narrow screens: the label takes its own row so wrapped chips line up
+   under the first chip instead of under the label. */
+@media (max-width: 639.98px) {
+  .widget-options-label {
+    flex-basis: 100%;
+  }
+}
+
 .opt {
   display: inline-flex;
   align-items: center;

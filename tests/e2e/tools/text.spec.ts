@@ -82,6 +82,27 @@ test.describe('text tools', () => {
     expect(download.suggestedFilename()).toBe('uuids.txt');
   });
 
+  test('option rows: on mobile the label has its own row and chips align', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of ['/remove-line-breaks-online/', '/remove-extra-spaces-from-text/', '/slugify-text-online/']) {
+      await page.goto(path);
+      for (const group of await page.locator('.widget-options').all()) {
+        const label = (await group.locator('.widget-options-label').boundingBox())!;
+        const chips = await group.locator('.opt').evaluateAll((els) =>
+          els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.left, y: r.top })),
+        );
+        expect(chips.length, path).toBeGreaterThan(0);
+        for (const chip of chips) {
+          expect(chip.y, `${path} chip below its label`).toBeGreaterThanOrEqual(label.y + label.height);
+          expect(chip.x, `${path} chip aligned with first chip`).toBeGreaterThanOrEqual(chips[0]!.x - 0.5);
+        }
+        // Wrapped chips start at the same left edge as the first chip.
+        const rowStarts = chips.filter((c, i) => i === 0 || c.y > chips[i - 1]!.y + 1);
+        for (const start of rowStarts) expect(Math.abs(start.x - chips[0]!.x), path).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
   test('widgets are keyboard-operable', async ({ page }) => {
     await page.goto('/remove-line-breaks-online/');
     await page.locator('#tt-input').focus();
