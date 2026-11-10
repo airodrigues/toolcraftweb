@@ -4,3 +4,6 @@ dist/
 .astro/
 .wrangler/
 .env*
+test-results/
+playwright-report/
+.lighthouseci/
