@@ -1,7 +1,7 @@
 # ToolCraftWeb.com — Design Spec (v1 launch)
 
 **Date:** 2026-11-09
-**Status:** Awaiting user review
+**Status:** Approved by user (2026-11-09)
 **Owner:** Alexandre Iglesias
 
 ## 1. Goal
@@ -206,7 +206,7 @@ type ToolDefinition = {
 ## 10. Analytics & legal
 
 - **Cloudflare Web Analytics:** cookieless, so no consent banner is needed now.
-- **Privacy Policy:** states that tools process data locally, names Cloudflare Web Analytics, and says there are no cookies. **Terms of Use**, **About** and **Contact** (email) complete the set. A CMP and a privacy-policy update are required before ads are enabled (future wave).
+- **Privacy Policy:** states that tools process data locally, names Cloudflare Web Analytics, and says there are no cookies. **Terms of Use**, **About** and **Contact** complete the set. The contact address is `hello@toolcraftweb.com`. The user sets it up with Cloudflare Email Routing after launch, forwarding to a personal inbox. A CMP and a privacy-policy update are required before ads are enabled (future wave).
 
 ## 11. Testing
 
