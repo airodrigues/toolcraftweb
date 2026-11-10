@@ -1,0 +1,503 @@
+---
+/**
+ * Tool page template (spec §6). One page per catalog entry, at /<slug>/.
+ * Everything comes from the ToolDefinition; the widget is chosen by `engine`.
+ */
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Faq from '../../components/Faq.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { getCluster, getTool, tools, type ToolDefinition } from '../../data/index';
+import { renderMarkdown } from '../../lib/markdown';
+import { toolCrumbs, toolJsonLd } from '../../lib/seo/jsonld';
+import { widgetFor } from '../../widgets/registry';
+
+export function getStaticPaths() {
+  return tools.map((tool) => ({ params: { tool: tool.slug }, props: { tool } }));
+}
+
+interface Props {
+  tool: ToolDefinition;
+}
+
+const { tool } = Astro.props;
+const cluster = getCluster(tool.cluster);
+if (!cluster) throw new Error(`Unknown cluster "${tool.cluster}" for "${tool.slug}"`);
+
+const crumbs = toolCrumbs(tool, cluster);
+const related = tool.related.map((slug) => getTool(slug)).filter((t): t is ToolDefinition => t !== undefined);
+const Widget = widgetFor(tool.engine);
+const { seo, content } = tool;
+
+const sections = [
+  { id: 'how-to', label: 'How to' },
+  { id: 'why', label: 'Why use it' },
+  { id: 'good-to-know', label: 'Good to know' },
+  { id: 'faq', label: 'FAQ' },
+  { id: 'related', label: 'Related tools' },
+];
+const no = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<Base
+  title={seo.title}
+  description={seo.metaDescription}
+  canonicalPath={`/${tool.slug}/`}
+  ogImage={`/og/${tool.slug}.png`}
+  jsonLd={toolJsonLd(tool, cluster)}
+  breadcrumbs={crumbs}
+>
+  <Breadcrumbs crumbs={crumbs} />
+
+  <section class="hero container" aria-labelledby="tool-title">
+    <div class="hero-copy">
+      <p class="tag label-mono">
+        <span>{cluster.name}</span>
+        <span class="tag-sep" aria-hidden="true">/</span>
+        <span class="tag-no">{tool.catalogNo}</span>
+      </p>
+      <h1 id="tool-title">{seo.h1}</h1>
+      <p class="tagline">{seo.tagline}</p>
+    </div>
+    <div class="workbench">
+      <Widget config={tool.engineConfig} slug={tool.slug} engine={tool.engine} />
+      <p class="privacy label-mono">
+        <span class="dot" aria-hidden="true"></span>
+        Processed locally · 0 bytes sent
+      </p>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="body">
+    <nav class="toc" aria-label="On this page">
+      <p class="label-mono toc-title">On this page</p>
+      <ol>
+        {
+          sections.map((s, i) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="toc-no">{no(i)}</span>
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <article class="content">
+      <section id="how-to" aria-labelledby="how-to-title">
+        <p class="sec-no label-mono" aria-hidden="true">§ 01</p>
+        <h2 id="how-to-title">How to use the {seo.shortName} tool</h2>
+        <ol class="steps">
+          {
+            content.howTo.map((step, i) => (
+              <li>
+                <span class="step-no label-mono" aria-hidden="true">
+                  {no(i)}
+                </span>
+                <span class="step-text">{step}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <AdSlot placement="after-howto" />
+
+      <section id="why" aria-labelledby="why-title">
+        <p class="sec-no label-mono" aria-hidden="true">§ 02</p>
+        <h2 id="why-title">Why use this tool</h2>
+        <ul class="uses" role="list">
+          {
+            content.useCases.map((u) => (
+              <li class="use">
+                <h3>{u.title}</h3>
+                <p>{u.body}</p>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="private-note">
+          <p class="label-mono">Private by design</p>
+          <p>
+            The {seo.shortName} tool runs entirely in your browser. Whatever you drop or paste here is processed on
+            your own device and is never uploaded, so it works on confidential files and keeps working on a slow
+            connection. No account, no watermark, no limits.
+          </p>
+        </div>
+      </section>
+
+      <section id="good-to-know" aria-labelledby="gtk-title">
+        <p class="sec-no label-mono" aria-hidden="true">§ 03</p>
+        <h2 id="gtk-title">Good to know</h2>
+        <div class="prose" set:html={renderMarkdown(content.details)} />
+
+        {
+          content.example && (
+            <figure class="example">
+              <figcaption class="label-mono">Example</figcaption>
+              <div class="example-grid">
+                <div>
+                  <p class="label-mono example-label">In — {content.example.inputLabel}</p>
+                  <pre><code>{content.example.input}</code></pre>
+                </div>
+                <div>
+                  <p class="label-mono example-label">Out — {content.example.outputLabel}</p>
+                  <pre><code>{content.example.output}</code></pre>
+                </div>
+              </div>
+            </figure>
+          )
+        }
+
+        {
+          content.table && (
+            <div class="table-wrap" role="region" aria-label={content.table.caption} tabindex="0">
+              <table>
+                <caption class="label-mono">{content.table.caption}</caption>
+                <thead>
+                  <tr>
+                    {content.table.headers.map((h) => (
+                      <th scope="col">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {content.table.rows.map((row) => (
+                    <tr>
+                      {row.map((cell) => (
+                        <td>{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+      </section>
+
+      <section id="faq" aria-labelledby="faq-title">
+        <p class="sec-no label-mono" aria-hidden="true">§ 04</p>
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <Faq faqs={content.faqs} />
+      </section>
+
+      <section id="related" aria-labelledby="related-title">
+        <p class="sec-no label-mono" aria-hidden="true">§ 05</p>
+        <h2 id="related-title">Related tools</h2>
+        <RelatedTools tools={related} cluster={cluster} />
+      </section>
+    </article>
+    </div>
+  </div>
+</Base>
+
+<style>
+  /* ---------- Hero: copy | widget ---------- */
+  .hero {
+    display: grid;
+    gap: var(--s-6);
+    padding-block: var(--s-4) var(--s-10);
+  }
+
+  .tag {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: 0 0 var(--s-3);
+    color: var(--muted);
+  }
+
+  .tag-sep,
+  .tag-no {
+    color: var(--accent-text);
+  }
+
+  h1 {
+    margin-bottom: var(--s-3);
+    font-size: clamp(2rem, 1.6rem + 1.9vw, 3.25rem);
+  }
+
+  .tagline {
+    margin: 0;
+    max-width: 44ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .workbench {
+    min-width: 0;
+  }
+
+  .privacy {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: var(--s-4) 0 0;
+    color: var(--muted);
+  }
+
+  .dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
+  }
+
+  /* ---------- Body: contents | article ---------- */
+  .body {
+    display: grid;
+    gap: var(--s-8);
+    border-top: var(--border);
+  }
+
+  .toc {
+    display: none;
+  }
+
+  .content {
+    min-width: 0;
+  }
+
+  .content > section {
+    scroll-margin-top: var(--s-6);
+  }
+
+  .sec-no {
+    margin: var(--s-12) 0 var(--s-2);
+    color: var(--accent-text);
+  }
+
+  .content h2 {
+    margin-top: 0;
+    margin-bottom: var(--s-6);
+  }
+
+  /* How-to steps */
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: 68ch;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: var(--s-4);
+    align-items: start;
+    padding-block: var(--s-3);
+  }
+
+  .steps li + li {
+    border-top: 1px dashed var(--ink-soft);
+  }
+
+  .step-no {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 32px;
+    border: var(--border);
+    background: var(--card);
+    font-size: 0.75rem;
+  }
+
+  .step-text {
+    padding-top: 3px;
+  }
+
+  /* Use cases */
+  .uses {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0 0 var(--s-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  .use {
+    padding: var(--s-5);
+    border: var(--border);
+    background: var(--card);
+  }
+
+  .use h3 {
+    margin: 0 0 var(--s-2);
+    font-size: var(--step-1);
+    line-height: 1.3;
+  }
+
+  .use p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .private-note {
+    max-width: 68ch;
+    padding: var(--s-4) var(--s-5);
+    border-left: 3px solid var(--accent);
+    background: var(--paper-sunk);
+  }
+
+  .private-note .label-mono {
+    margin: 0 0 var(--s-1);
+    color: var(--accent-text);
+  }
+
+  .private-note p:last-child {
+    margin: 0;
+  }
+
+  /* Example and table */
+  .example {
+    margin: var(--s-8) 0 0;
+  }
+
+  .example > figcaption {
+    margin-bottom: var(--s-3);
+    color: var(--muted);
+  }
+
+  .example-grid {
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  .example-grid > div {
+    min-width: 0;
+  }
+
+  .example-label {
+    margin: 0 0 var(--s-2);
+  }
+
+  .example pre {
+    margin: 0;
+    white-space: pre;
+  }
+
+  .table-wrap {
+    margin-top: var(--s-8);
+    overflow-x: auto;
+    border: var(--border);
+    background: var(--card);
+  }
+
+  table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  caption {
+    padding: var(--s-3) var(--s-4);
+    text-align: left;
+    color: var(--muted);
+    border-bottom: var(--border);
+  }
+
+  th,
+  td {
+    padding: var(--s-2) var(--s-4);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: var(--border);
+  }
+
+  tbody tr + tr td {
+    border-top: 1px solid var(--ink-soft);
+  }
+
+  td:first-child {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .uses {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .example-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--s-12);
+      align-items: start;
+      padding-block: var(--s-6) var(--s-16);
+    }
+
+    .hero-copy {
+      padding-top: var(--s-6);
+    }
+
+    .body {
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: var(--s-12);
+    }
+
+    .toc {
+      display: block;
+      position: sticky;
+      top: var(--s-6);
+      align-self: start;
+      padding-top: var(--s-12);
+    }
+
+    .toc-title {
+      margin: 0 0 var(--s-3);
+      color: var(--muted);
+    }
+
+    .toc ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-left: 1px solid var(--ink-soft);
+    }
+
+    .toc a {
+      display: flex;
+      gap: var(--s-3);
+      margin-left: -1px;
+      padding: 6px var(--s-3);
+      border-left: 2px solid transparent;
+      font-size: 0.875rem;
+      text-decoration: none;
+      color: var(--muted);
+    }
+
+    .toc a:hover {
+      color: var(--ink);
+      border-left-color: var(--accent);
+    }
+
+    .toc-no {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding-top: 2px;
+      color: var(--accent-text);
+    }
+  }
+</style>

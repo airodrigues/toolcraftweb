@@ -1,0 +1,102 @@
+---
+/** FAQ list as native disclosure widgets (spec §6.8). Answers are plain text. */
+interface Props {
+  faqs: { q: string; a: string }[];
+}
+
+const { faqs } = Astro.props;
+---
+
+<div class="faq">
+  {
+    faqs.map((f, i) => (
+      <details>
+        <summary>
+          <span class="q-no label-mono" aria-hidden="true">
+            Q{String(i + 1).padStart(2, '0')}
+          </span>
+          <span class="q">{f.q}</span>
+          <span class="mark" aria-hidden="true" />
+        </summary>
+        <p class="a">{f.a}</p>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .faq {
+    border-top: var(--border);
+  }
+
+  details {
+    border-bottom: var(--border);
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: var(--s-4);
+    padding: var(--s-5) var(--s-1);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover .q {
+    color: var(--accent-text);
+  }
+
+  .q-no {
+    color: var(--muted);
+  }
+
+  .q {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.35;
+    transition: color var(--dur) var(--ease);
+  }
+
+  .mark {
+    position: relative;
+    align-self: center;
+    width: 14px;
+    height: 14px;
+  }
+
+  .mark::before,
+  .mark::after {
+    content: '';
+    position: absolute;
+    inset: 6px 0 auto;
+    height: 2px;
+    background: var(--ink);
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .mark::after {
+    transform: rotate(90deg);
+  }
+
+  details[open] .mark::after {
+    transform: rotate(0deg);
+  }
+
+  details[open] summary .q-no {
+    color: var(--accent-text);
+  }
+
+  .a {
+    max-width: 65ch;
+    margin: 0;
+    padding: 0 var(--s-1) var(--s-6) calc(var(--s-4) + 3.2ch);
+    color: var(--muted);
+  }
+</style>

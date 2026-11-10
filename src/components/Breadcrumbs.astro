@@ -1,0 +1,75 @@
+---
+/** Visible trail matching the BreadcrumbList JSON-LD. The last crumb is the current page. */
+interface Props {
+  crumbs: { name: string; path: string }[];
+}
+
+const { crumbs } = Astro.props;
+---
+
+<nav class="crumbs container" aria-label="Breadcrumb">
+  <ol>
+    {
+      crumbs.map((c, i) => (
+        <li>
+          {i === crumbs.length - 1 ? (
+            <span aria-current="page">{c.name}</span>
+          ) : (
+            <a href={c.path}>{c.name}</a>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .crumbs {
+    padding-block: var(--s-4) 0;
+  }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  li + li::before {
+    content: '/';
+    margin-inline: var(--s-2);
+    color: var(--accent-text);
+  }
+
+  a {
+    display: inline-block;
+    padding-block: var(--s-2);
+    color: var(--muted);
+    text-decoration-color: transparent;
+  }
+
+  a:hover {
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+
+  [aria-current='page'] {
+    color: var(--ink);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

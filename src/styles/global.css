@@ -442,3 +442,118 @@ a.card:active {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Widget frame ---------- */
+/* Root of every tool widget (see src/widgets/registry.ts). */
+.widget {
+  position: relative;
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow-offset-lg);
+  padding: var(--s-5);
+}
+
+@media (min-width: 640px) {
+  .widget {
+    padding: var(--s-6);
+  }
+}
+
+/* ---------- Tool grids ---------- */
+.tool-grid {
+  display: grid;
+  gap: var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .tool-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-6);
+  }
+}
+
+/* ---------- Prose (rendered catalog Markdown) ---------- */
+.prose {
+  max-width: 68ch;
+}
+
+.prose p,
+.prose ul {
+  margin: 0 0 var(--s-4);
+}
+
+.prose ul {
+  padding: 0;
+  list-style: none;
+}
+
+.prose li {
+  position: relative;
+  padding-left: var(--s-6);
+}
+
+.prose li + li {
+  margin-top: var(--s-2);
+}
+
+.prose li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
+}
+
+.prose strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-6);
+  z-index: 200;
+  max-width: calc(100vw - var(--s-8));
+  padding: var(--s-3) var(--s-5);
+  background: var(--ink);
+  color: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow-offset);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.toast:empty {
+  display: none;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
