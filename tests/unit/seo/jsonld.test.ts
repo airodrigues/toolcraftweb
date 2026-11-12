@@ -12,9 +12,32 @@ describe('toolJsonLd', () => {
   const tool = makeTool();
   const ld = toolJsonLd(tool, cluster);
 
-  it('is a schema.org @graph with WebApplication, FAQPage and BreadcrumbList', () => {
+  it('is a schema.org @graph with WebApplication, FAQPage, BreadcrumbList and Organization', () => {
     expect(ld['@context']).toBe('https://schema.org');
-    expect(ld['@graph'].map((n) => (n as Node)['@type'])).toEqual(['WebApplication', 'FAQPage', 'BreadcrumbList']);
+    expect(ld['@graph'].map((n) => (n as Node)['@type'])).toEqual([
+      'WebApplication',
+      'FAQPage',
+      'BreadcrumbList',
+      'Organization',
+    ]);
+  });
+
+  it('points the publisher at the site-wide #org node, which the graph carries', () => {
+    const app = byType(ld['@graph'], 'WebApplication');
+    const org = byType(ld['@graph'], 'Organization');
+    expect(app.publisher).toEqual({ '@id': 'https://toolcraftweb.com/#org' });
+    expect(org).toMatchObject({
+      '@id': 'https://toolcraftweb.com/#org',
+      name: 'ToolCraftWeb',
+      url: 'https://toolcraftweb.com/',
+    });
+  });
+
+  it('gives the language, OG image and last-modified date', () => {
+    const app = byType(ld['@graph'], 'WebApplication');
+    expect(app.inLanguage).toBe('en');
+    expect(app.image).toBe('https://toolcraftweb.com/og/svg-to-png.png');
+    expect(app.dateModified).toBe(tool.updated);
   });
 
   it('describes the tool as a free web application at its absolute URL', () => {
@@ -54,9 +77,23 @@ describe('hubJsonLd', () => {
   const tools = [makeTool(), makeTool({ slug: 'svg-to-ico', catalogNo: '002' })];
   const ld = hubJsonLd(cluster, tools);
 
-  it('has CollectionPage, ItemList and BreadcrumbList', () => {
-    expect(ld['@graph'].map((n) => (n as Node)['@type'])).toEqual(['CollectionPage', 'ItemList', 'BreadcrumbList']);
+  it('has CollectionPage, ItemList, BreadcrumbList and Organization', () => {
+    expect(ld['@graph'].map((n) => (n as Node)['@type'])).toEqual([
+      'CollectionPage',
+      'ItemList',
+      'BreadcrumbList',
+      'Organization',
+    ]);
     expect(byType(ld['@graph'], 'CollectionPage').url).toBe('https://toolcraftweb.com/image-converters/');
+  });
+
+  it('links the page to its item list, the site and the #org publisher', () => {
+    const page = byType(ld['@graph'], 'CollectionPage');
+    expect(page.mainEntity).toEqual({ '@id': 'https://toolcraftweb.com/image-converters/#tools' });
+    expect(byType(ld['@graph'], 'ItemList')['@id']).toBe('https://toolcraftweb.com/image-converters/#tools');
+    expect(page.isPartOf).toMatchObject({ '@type': 'WebSite', '@id': 'https://toolcraftweb.com/#website' });
+    expect(page.publisher).toEqual({ '@id': 'https://toolcraftweb.com/#org' });
+    expect(page.inLanguage).toBe('en');
   });
 
   it('numbers the item list 1..n with tool URLs', () => {

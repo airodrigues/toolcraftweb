@@ -19,8 +19,18 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('[x](https://evil.example/)')).not.toContain('<a');
   });
 
+  it('does not link protocol-relative paths, including the backslash form browsers accept', () => {
+    expect(renderMarkdown('[x](//evil.example/)')).not.toContain('<a');
+    expect(renderMarkdown('[x](/\\evil.example/)')).not.toContain('<a');
+    expect(renderMarkdown('[x](/a\\b/)')).not.toContain('<a');
+  });
+
   it('renders lists', () => {
     expect(renderMarkdown('- one\n- **two**')).toBe('<ul><li>one</li><li><strong>two</strong></li></ul>');
+  });
+
+  it('joins an indented continuation line onto the previous list item', () => {
+    expect(renderMarkdown('- one\n  more\n- two')).toBe('<ul><li>one more</li><li>two</li></ul>');
   });
 
   it('splits paragraphs on blank lines and joins soft-wrapped lines', () => {

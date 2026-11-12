@@ -20,7 +20,8 @@ function inline(src: string): string {
       let out = escapeHtml(part);
       out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
       out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, text: string, href: string) =>
-        /^\/(?!\/)[^"<>]*$/.test(href) ? `<a href="${href}">${text}</a>` : text,
+        // Site-relative only: "//host" and "/\host" are protocol-relative in browsers.
+        /^\/(?![/\\])[^"<>\\]*$/.test(href) ? `<a href="${href}">${text}</a>` : text,
       );
       return out;
     })

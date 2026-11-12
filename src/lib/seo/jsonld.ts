@@ -14,6 +14,20 @@ export function absoluteUrl(path: string): string {
 
 export const toolPath = (slug: string) => `/${slug}/`;
 export const hubPath = (id: string) => `/${id}/`;
+/** OG image of a tool page (the endpoint arrives in Task 14). */
+export const ogPath = (slug: string) => `/og/${slug}.png`;
+
+const ORG_ID = `${absoluteUrl('/')}#org`;
+const WEBSITE_ID = `${absoluteUrl('/')}#website`;
+
+/**
+ * The site's Organization, in compact form. Every graph carries it, because
+ * `@id` references are not resolved across pages: a publisher of
+ * `{ '@id': '…#org' }` needs the node in the same graph.
+ */
+function organization(): object {
+  return { '@type': 'Organization', '@id': ORG_ID, name: SITE.name, url: absoluteUrl('/') };
+}
 
 type Crumb = { name: string; path: string };
 
@@ -56,12 +70,15 @@ export function toolJsonLd(tool: ToolDefinition, cluster: Cluster): JsonLdGraph 
         name: tool.seo.h1,
         url,
         description: tool.seo.metaDescription,
+        inLanguage: 'en',
+        image: absoluteUrl(ogPath(tool.slug)),
+        dateModified: tool.updated,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'All',
         browserRequirements: 'Requires JavaScript',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        publisher: { '@type': 'Organization', name: SITE.name, url: absoluteUrl('/') },
+        publisher: { '@id': ORG_ID },
       },
       {
         '@type': 'FAQPage',
@@ -73,6 +90,7 @@ export function toolJsonLd(tool: ToolDefinition, cluster: Cluster): JsonLdGraph 
         })),
       },
       breadcrumbList(toolCrumbs(tool, cluster)),
+      organization(),
     ],
   };
 }
@@ -88,7 +106,10 @@ export function hubJsonLd(cluster: Cluster, tools: ToolDefinition[]): JsonLdGrap
         name: cluster.name,
         url,
         description: cluster.metaDescription,
-        isPartOf: { '@type': 'WebSite', name: SITE.name, url: absoluteUrl('/') },
+        inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE.name, url: absoluteUrl('/') },
+        publisher: { '@id': ORG_ID },
+        mainEntity: { '@id': `${url}#tools` },
       },
       {
         '@type': 'ItemList',
@@ -102,6 +123,7 @@ export function hubJsonLd(cluster: Cluster, tools: ToolDefinition[]): JsonLdGrap
         })),
       },
       breadcrumbList(hubCrumbs(cluster)),
+      organization(),
     ],
   };
 }
@@ -113,15 +135,15 @@ export function homeJsonLd(): JsonLdGraph {
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': `${url}#website`,
+        '@id': WEBSITE_ID,
         name: SITE.name,
         url,
         inLanguage: 'en',
-        publisher: { '@id': `${url}#org` },
+        publisher: { '@id': ORG_ID },
       },
       {
         '@type': 'Organization',
-        '@id': `${url}#org`,
+        '@id': ORG_ID,
         name: SITE.name,
         url,
         email: SITE.email,
