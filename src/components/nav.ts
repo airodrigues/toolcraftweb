@@ -1,6 +1,6 @@
-/** Cluster hub routes shared by the header and footer. */
-export const HUBS = [
-  { path: '/image-converters/', navLabel: 'Image', name: 'Image Converters' },
-  { path: '/text-data-tools/', navLabel: 'Text & Data', name: 'Text & Data Tools' },
-  { path: '/css-design-tools/', navLabel: 'CSS & Design', name: 'CSS & Design Tools' },
-] as const;
+/** Cluster hub routes shared by the header, footer and home page, in nav order. */
+import { clusters } from '../data/clusters';
+
+export const HUBS = [...clusters]
+  .sort((a, b) => a.order - b.order)
+  .map((c) => ({ id: c.id, path: `/${c.id}/`, navLabel: c.navLabel, name: c.name }));

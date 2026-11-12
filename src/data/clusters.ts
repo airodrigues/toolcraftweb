@@ -1,6 +1,6 @@
 import type { Cluster } from './schema';
 
-/** Cluster hubs, in nav order. navLabel must match the header (src/components/nav.ts). */
+/** Cluster hubs. The header, footer and home page derive their nav from this list (src/components/nav.ts). */
 export const clusters: Cluster[] = [
   {
     id: 'image-converters',

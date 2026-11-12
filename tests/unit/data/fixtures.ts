@@ -1,13 +1,16 @@
 import type { ToolDefinition } from '../../../src/data/schema';
 
-/** A schema-valid tool. Override any top-level field per test. */
+/**
+ * A schema-valid tool. Override any top-level field per test; an override of
+ * `engine` must come with a matching `engineConfig` (or the result is invalid).
+ */
 export function makeTool(overrides: Partial<ToolDefinition> = {}): ToolDefinition {
   return {
     slug: 'svg-to-png',
     cluster: 'image-converters',
     catalogNo: '001',
     engine: 'svg-to-png',
-    engineConfig: { input: 'svg', output: 'png' },
+    engineConfig: {},
     seo: {
       title: 'SVG to PNG Converter: Free, Private, In Your Browser',
       metaDescription:
@@ -34,5 +37,5 @@ export function makeTool(overrides: Partial<ToolDefinition> = {}): ToolDefinitio
     related: ['b', 'c', 'd'],
     updated: '2026-11-09',
     ...overrides,
-  };
+  } as ToolDefinition;
 }
