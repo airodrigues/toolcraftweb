@@ -22,7 +22,13 @@ describe('tool page examples match the engines', () => {
 
   it('remove-extra-spaces-from-text (all options)', () => {
     const ex = extraSpaces.content.example!;
-    const all = { collapseSpaces: true, tabsToSpace: true, trimLines: true, removeEmptyLines: true };
+    const all = {
+      normalizeSpaces: true,
+      collapseSpaces: true,
+      tabsToSpace: true,
+      trimLines: true,
+      removeEmptyLines: true,
+    };
     expect(removeExtraSpaces(ex.input, all)).toBe(ex.output);
   });
 

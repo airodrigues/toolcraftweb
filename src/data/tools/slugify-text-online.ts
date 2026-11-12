@@ -15,9 +15,10 @@ const tool: ToolDefinition = {
     shortName: 'Slugify',
   },
   content: {
+    howToTitle: 'How to turn a title into a URL slug',
     howTo: [
       'Type or paste a title, heading or file name into the Input box.',
-      'Choose Single slug for one piece of text, or One per line to convert a list: each non-empty line becomes its own slug.',
+      'Choose Single slug for one piece of text, or One per line to convert a list: each line becomes its own slug, and blank lines stay blank so the rows line up.',
       'Pick a hyphen or underscore separator, and untick Lowercase if you need to keep the original capitals.',
       'Copy the result, or download it as slugs.txt.',
     ],
@@ -42,11 +43,12 @@ const tool: ToolDefinition = {
     details: `**How a slug is built**
 
 - The text is Unicode-normalised (NFKD). That splits an accented letter into its base letter plus an accent mark and expands compatibility characters such as the \`ﬁ\` ligature. The accent marks are then removed, so \`é\` becomes \`e\` and \`Ü\` becomes \`U\`.
-- Letters that do not decompose are transliterated: \`ß\` to \`ss\`, \`æ\` to \`ae\`, \`ø\` to \`o\`, \`œ\` to \`oe\`, \`đ\` to \`d\` and \`ł\` to \`l\`.
+- Apostrophes are deleted, so a contraction stays one word: \`Don't Panic\` becomes \`dont-panic\`.
+- A fixed list of Latin letters that do not decompose is transliterated: \`ß\` to \`ss\`, \`æ\` to \`ae\`, \`ø\` to \`o\`, \`œ\` to \`oe\`, \`đ\` and \`ð\` to \`d\`, \`ł\` to \`l\`, Turkish \`ı\` to \`i\`, \`þ\` to \`th\`, \`ħ\` to \`h\`, \`ŋ\` to \`n\`, \`ĸ\` to \`k\` and \`ŧ\` to \`t\`.
 - Every run of anything else (spaces, punctuation, symbols, emoji) becomes one separator, and separators at the start and end are trimmed.
 - Finally the slug is lowercased, unless you untick Lowercase.
 
-**Limits.** Only Latin letters and digits survive. Cyrillic, Greek, Arabic, Chinese and other scripts are not transliterated, so they are removed; write a Latin version first. Symbols carry no meaning either: \`C++\` and \`C#\` both shrink to \`c\`, so spell them out (\`cpp\`, \`csharp\`) before slugifying. In One per line mode blank input lines are skipped, and a line with no Latin letters or digits gives an empty line.
+**Limits.** Only the letters A to Z and the digits 0 to 9 survive these steps; anything else is removed. Cyrillic, Greek, Arabic, Chinese and other scripts are not transliterated, so they are removed; write a Latin version first. Symbols carry no meaning either: \`C++\` and \`C#\` both shrink to \`c\`, so spell them out (\`cpp\`, \`csharp\`) before slugifying. In One per line mode every input line gives one output line: a blank line, or a line with no Latin letters or digits, gives an empty line, so the output stays aligned row for row with your list.
 
 **Hyphen or underscore?** Google's URL guidelines recommend hyphens rather than underscores to separate words in URLs. Underscores suit identifiers, database values and file names in projects that already use them.`,
     example: {
@@ -79,7 +81,7 @@ const tool: ToolDefinition = {
     ],
   },
   related: ['remove-line-breaks-online', 'remove-extra-spaces-from-text', 'uuid-v4-generator'],
-  updated: '2026-11-10',
+  updated: '2026-11-12',
 };
 
 export default tool;

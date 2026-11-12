@@ -10,7 +10,8 @@ import Faq from '../../components/Faq.astro';
 import RelatedTools from '../../components/RelatedTools.astro';
 import { getCluster, getTool, tools, type ToolDefinition } from '../../data/index';
 import { renderMarkdown } from '../../lib/markdown';
-import { toolCrumbs, toolJsonLd } from '../../lib/seo/jsonld';
+import { privacyNote } from '../../lib/privacy';
+import { ogPath, toolCrumbs, toolJsonLd } from '../../lib/seo/jsonld';
 import { widgetFor } from '../../widgets/registry';
 
 export function getStaticPaths() {
@@ -38,13 +39,18 @@ const sections = [
   { id: 'related', label: 'Related tools' },
 ];
 const no = (i: number) => String(i + 1).padStart(2, '0');
+const howToTitle = content.howToTitle ?? `How to use the ${seo.shortName} tool`;
+/** Wrapping examples never scroll; `wrap: false` ones scroll and so must be focusable (WCAG 2.1.1). */
+const exampleWrap = content.example?.wrap !== false;
+const scroller = (label: string) =>
+  exampleWrap ? {} : { tabindex: 0, role: 'region' as const, 'aria-label': label };
 ---
 
 <Base
   title={seo.title}
   description={seo.metaDescription}
   canonicalPath={`/${tool.slug}/`}
-  ogImage={`/og/${tool.slug}.png`}
+  ogImage={ogPath(tool.slug)}
   jsonLd={toolJsonLd(tool, cluster)}
   breadcrumbs={crumbs}
 >
@@ -61,7 +67,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
       <p class="tagline">{seo.tagline}</p>
     </div>
     <div class="workbench">
-      <Widget config={tool.engineConfig} slug={tool.slug} engine={tool.engine} />
+      <Widget engine={tool.engine} config={tool.engineConfig} slug={tool.slug} />
       <p class="privacy label-mono">
         <span class="dot" aria-hidden="true"></span>
         Processed locally · 0 bytes sent
@@ -90,7 +96,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
     <article class="content">
       <section id="how-to" aria-labelledby="how-to-title">
         <p class="sec-no label-mono" aria-hidden="true">§ 01</p>
-        <h2 id="how-to-title">How to use the {seo.shortName} tool</h2>
+        <h2 id="how-to-title">{howToTitle}</h2>
         <ol class="steps">
           {
             content.howTo.map((step, i) => (
@@ -122,11 +128,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
         </ul>
         <div class="private-note">
           <p class="label-mono">Private by design</p>
-          <p>
-            The {seo.shortName} tool runs entirely in your browser. Whatever you drop or paste here is processed on
-            your own device and is never uploaded, so it works on confidential files and keeps working on a slow
-            connection. No account, no watermark, no limits.
-          </p>
+          <p>{privacyNote(tool.engine)}</p>
         </div>
       </section>
 
@@ -137,16 +139,16 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
 
         {
           content.example && (
-            <figure class="example">
+            <figure class:list={['example', { 'is-nowrap': !exampleWrap }]}>
               <figcaption class="label-mono">Example</figcaption>
               <div class="example-grid">
                 <div>
                   <p class="label-mono example-label">In — {content.example.inputLabel}</p>
-                  <pre><code>{content.example.input}</code></pre>
+                  <pre {...scroller('Example input')}><code>{content.example.input}</code></pre>
                 </div>
                 <div>
                   <p class="label-mono example-label">Out — {content.example.outputLabel}</p>
-                  <pre><code>{content.example.output}</code></pre>
+                  <pre {...scroller('Example output')}><code>{content.example.output}</code></pre>
                 </div>
               </div>
             </figure>
@@ -381,7 +383,13 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
 
   .example pre {
     margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .example.is-nowrap pre {
     white-space: pre;
+    overflow-wrap: normal;
   }
 
   .table-wrap {

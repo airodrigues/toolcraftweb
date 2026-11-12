@@ -7,6 +7,8 @@ export type LineBreakMode = 'remove' | 'space' | 'keep-paragraphs';
 
 /** A run of breaks plus the spaces and tabs around it. */
 const BREAK_RUN = /[ \t]*\n[ \t\n]*/g;
+/** One break plus the spaces and tabs around it (trailing spaces, indentation). */
+const BREAK = /[ \t]*\n[ \t]*/g;
 /** Breaks (and the blank lines they form) at the very start or end of the text. */
 const EDGE_BREAKS = /^[ \t\n]*\n|\n[ \t\n]*$/g;
 /** A paragraph gap: a break, an optional whitespace-only line, another break. */
@@ -21,7 +23,7 @@ export function removeLineBreaks(text: string, mode: LineBreakMode): string {
   const lf = text.replace(/\r\n?/g, '\n');
   switch (mode) {
     case 'remove':
-      return lf.replace(/\n/g, '');
+      return lf.replace(BREAK, '');
     case 'space':
       return joinWithSpaces(lf);
     case 'keep-paragraphs':

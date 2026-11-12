@@ -5,7 +5,7 @@ const tool: ToolDefinition = {
   cluster: 'text-data-tools',
   catalogNo: '007',
   engine: 'line-breaks',
-  engineConfig: { engine: 'line-breaks' },
+  engineConfig: {},
   seo: {
     title: 'Remove Line Breaks Online: Free Text Line Joiner',
     metaDescription:
@@ -15,9 +15,10 @@ const tool: ToolDefinition = {
     shortName: 'Line Break Remover',
   },
   content: {
+    howToTitle: 'How to remove line breaks from text',
     howTo: [
       'Paste your text into the Input box, or type it.',
-      'Pick a mode: Replace with space (the default) joins everything into one line, Keep paragraphs joins lines but keeps the blank-line gaps, and Remove deletes the breaks outright.',
+      'Pick a mode: Replace with space (the default) joins everything into one line, Keep paragraphs joins lines but keeps the blank-line gaps, and Remove deletes the breaks outright, along with any spaces around them.',
       'Read the result in the Output box. It updates as you type, and the counters show characters, words and lines before and after.',
       'Click Copy to put the result on your clipboard, or Download .txt to save it as a file.',
     ],
@@ -36,18 +37,18 @@ const tool: ToolDefinition = {
       },
       {
         title: 'Strings wrapped across lines',
-        body: 'Long URLs, base64 blocks and API keys often arrive split over several lines in emails or logs. Remove mode joins the pieces with nothing in between, so the string is restored exactly.',
+        body: 'Long URLs, base64 blocks and API keys often arrive split over several lines in emails or logs. Remove mode deletes each break together with the spaces or indentation around it, so the pieces join with nothing in between and the string comes back in one piece.',
       },
     ],
     details: `**How the modes work.** The tool recognises all three line-ending styles: Windows \`CRLF\`, Unix and macOS \`LF\`, and the lone \`CR\` of classic Mac files.
 
 - **Replace with space** turns every run of line breaks into exactly one space. It also absorbs spaces or tabs at the end of one line and the start of the next, so joins never leave double spaces. Breaks at the very start or end of the text are dropped.
 - **Keep paragraphs** treats an empty line, or a line holding only spaces or tabs, as a paragraph boundary. Lines inside a paragraph are joined with one space, and paragraphs are separated by a single blank line in the output.
-- **Remove** deletes the break characters and nothing else. Use it for text that must not gain a space, such as a wrapped URL.
+- **Remove** deletes each break together with the spaces and tabs on either side of it (trailing spaces, indentation), so the pieces join with nothing in between. Use it for text that must not gain a space, such as a wrapped URL or key. Other characters at the start of a line, such as the \`>\` of a quoted email, stay where they are.
 
 **What it does not do.** It does not repair words hyphenated at a line end: \`exam-\` at the end of one line and \`ple\` on the next becomes \`exam- ple\`. Spacing inside lines is left as it is. To tidy doubled spaces or tabs as well, run the result through [Remove Extra Spaces](/remove-extra-spaces-from-text/).
 
-**Counters.** An emoji counts as one character, and a word is any run of characters without whitespace.`,
+**Counters.** Characters are counted as you see them: an emoji counts as one, even a flag or a family emoji, and so does a Windows line break (CRLF). A word is any run of characters without whitespace.`,
     example: {
       inputLabel: 'Hard-wrapped email',
       input: 'The quarterly report is\nattached for review.\n\nPlease send comments\nby Friday.',
@@ -65,7 +66,7 @@ const tool: ToolDefinition = {
       },
       {
         q: 'What is the difference between removing line breaks and replacing them with spaces?',
-        a: 'Remove deletes the break characters, so "end of line" followed by "next line" becomes "end of linenext line". Replace with space puts one space where each break was, which is what you want for normal prose.',
+        a: 'Remove deletes the breaks (and any spaces around them), so "end of line" followed by "next line" becomes "end of linenext line". Replace with space puts one space where each break was, which is what you want for normal prose.',
       },
       {
         q: 'Does it handle Windows and Mac line endings?',
@@ -78,7 +79,7 @@ const tool: ToolDefinition = {
     ],
   },
   related: ['remove-extra-spaces-from-text', 'slugify-text-online', 'uuid-v4-generator'],
-  updated: '2026-11-10',
+  updated: '2026-11-12',
 };
 
 export default tool;

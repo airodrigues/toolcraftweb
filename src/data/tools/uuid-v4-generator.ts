@@ -7,7 +7,7 @@ const tool: ToolDefinition = {
   engine: 'uuid',
   engineConfig: {},
   seo: {
-    title: 'UUID v4 Generator: Bulk Random UUIDs, Free',
+    title: 'UUID v4 Generator: Bulk, Secure and Free',
     metaDescription:
       'Generate random version 4 UUIDs with your browser’s secure random generator. Up to 1,000 at once, uppercase, without hyphens or in braces. Copy or download.',
     h1: 'UUID v4 Generator',
@@ -15,10 +15,10 @@ const tool: ToolDefinition = {
     shortName: 'UUID v4 Generator',
   },
   content: {
+    howToTitle: 'How to generate UUIDs in bulk',
     howTo: [
       'Ten UUIDs are ready as soon as the page loads. To get a different number, set How many (1 to 1000) and press Generate.',
-      'Pick a format: Uppercase, No hyphens for 32 bare hex digits, or Braces for the {…} style used by Windows and .NET.',
-      'Format options apply to the current batch straight away, without generating new values.',
+      'Pick a format: Uppercase, No hyphens for 32 bare hex digits, or Braces for the {…} style used by Windows and .NET. The options re-format the current batch without generating new values.',
       'Click Copy all, or Download .txt to save them as uuids.txt, one per line.',
     ],
     useCases: [
@@ -43,7 +43,7 @@ const tool: ToolDefinition = {
 
 **Where the randomness comes from.** Values come from your browser's cryptographically secure generator, through \`crypto.randomUUID()\`. On browsers that lack it, \`crypto.getRandomValues()\` is used and the version bits are set by hand. \`Math.random()\` is never used, and nothing is fetched from a server.
 
-**Collisions.** 122 random bits allow about 5.3 × 10³⁶ values. You would need to generate around 2.7 × 10¹⁸ UUIDs before the chance of even one duplicate reached 50%.
+**Collisions.** 122 random bits allow 2¹²² values, about 5.3 undecillion. You would need to generate around 2.7 quintillion (2.7 billion billion) UUIDs before the chance of even one duplicate reached 50%.
 
 **Two cautions.**
 
@@ -73,7 +73,7 @@ const tool: ToolDefinition = {
       },
       {
         q: 'Can two generated UUIDs ever be the same?',
-        a: 'In theory, yes; in practice, no. With 122 random bits you would need to generate about 2.7 quintillion (2.7 × 10¹⁸) UUIDs before the chance of a single duplicate reached one in two.',
+        a: 'In theory, yes; in practice, no. With 122 random bits you would need to generate about 2.7 quintillion (2.7 billion billion) UUIDs before the chance of a single duplicate reached one in two.',
       },
       {
         q: 'Are these UUIDs safe to use in production?',
@@ -94,7 +94,7 @@ const tool: ToolDefinition = {
     ],
   },
   related: ['slugify-text-online', 'remove-line-breaks-online', 'remove-extra-spaces-from-text'],
-  updated: '2026-11-10',
+  updated: '2026-11-12',
 };
 
 export default tool;

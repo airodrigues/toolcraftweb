@@ -7,6 +7,16 @@ describe('removeLineBreaks', () => {
     expect(removeLineBreaks('a\rb', 'remove')).toBe('ab');
   });
 
+  it('remove: also deletes indentation and trailing spaces around each break', () => {
+    // A wrapped, indented key or URL comes back in one piece.
+    expect(removeLineBreaks('    abc123\n    def456\t\n    ghi', 'remove')).toBe('    abc123def456ghi');
+    expect(removeLineBreaks('https://example.com/a-very- \n  long/path', 'remove')).toBe(
+      'https://example.com/a-very-long/path',
+    );
+    // Spaces away from a break are untouched.
+    expect(removeLineBreaks('a b\nc  d', 'remove')).toBe('a bc  d');
+  });
+
   it('space: joins lines with a single space', () => {
     expect(removeLineBreaks('a\r\nb\nc', 'space')).toBe('a b c');
     expect(removeLineBreaks('a \nb', 'space')).toBe('a b');
