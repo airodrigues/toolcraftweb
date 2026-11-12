@@ -1,6 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announce, copyText, downloadBlob, toast } from '../../../src/lib/client/ui';
+import {
+  announce,
+  bindOutputActions,
+  copyText,
+  downloadBlob,
+  manualCopyHint,
+  toast,
+  withFinalNewline,
+} from '../../../src/lib/client/ui';
+
+const original = {
+  createObjectURL: URL.createObjectURL,
+  revokeObjectURL: URL.revokeObjectURL,
+  execCommand: document.execCommand,
+};
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -10,7 +24,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  URL.createObjectURL = original.createObjectURL;
+  URL.revokeObjectURL = original.revokeObjectURL;
+  document.execCommand = original.execCommand;
 });
+
+/** Stub URL.createObjectURL and anchor clicks; returns the downloaded blobs and names. */
+function captureDownloads() {
+  const blobs: Blob[] = [];
+  const names: string[] = [];
+  URL.createObjectURL = vi.fn((b: Blob) => {
+    blobs.push(b);
+    return 'blob:x';
+  }) as typeof URL.createObjectURL;
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  return { blobs, names };
+}
 
 describe('announce', () => {
   it('writes to a single polite #sr-live region', () => {
@@ -59,35 +92,139 @@ describe('copyText', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     await expect(copyText('hello')).resolves.toBe(true);
     expect(writeText).toHaveBeenCalledWith('hello');
-    vi.unstubAllGlobals();
   });
 
   it('falls back to execCommand and reports failure as false', async () => {
     vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
     const exec = vi.fn().mockReturnValue(false);
-    (document as unknown as { execCommand: unknown }).execCommand = exec;
+    document.execCommand = exec;
     await expect(copyText('hello')).resolves.toBe(false);
     expect(exec).toHaveBeenCalledWith('copy');
     expect(document.querySelector('textarea')).toBeNull();
-    vi.unstubAllGlobals();
+  });
+
+  it('focuses and selects the fallback textarea, then restores focus', async () => {
+    vi.stubGlobal('navigator', {});
+    document.body.innerHTML = '<button id="b">Copy</button>';
+    const button = document.getElementById('b')!;
+    button.focus();
+    let state = { focused: false, selected: '' };
+    document.execCommand = vi.fn(() => {
+      const ta = document.activeElement as HTMLTextAreaElement;
+      state = {
+        focused: ta.tagName === 'TEXTAREA',
+        selected: ta.value.slice(ta.selectionStart, ta.selectionEnd),
+      };
+      return true;
+    });
+    await expect(copyText('hello')).resolves.toBe(true);
+    expect(state).toEqual({ focused: true, selected: 'hello' });
+    expect(document.activeElement).toBe(button);
   });
 });
 
 describe('downloadBlob', () => {
   it('clicks a temporary link with the filename and revokes the URL', () => {
-    const create = vi.fn().mockReturnValue('blob:x');
-    const revoke = vi.fn();
-    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
-    const clicks: HTMLAnchorElement[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      clicks.push(this);
-    });
+    const { names } = captureDownloads();
     downloadBlob(new Blob(['x']), 'logo.png');
-    expect(clicks).toHaveLength(1);
-    expect(clicks[0]!.download).toBe('logo.png');
-    expect(clicks[0]!.href).toBe('blob:x');
+    expect(names).toEqual(['logo.png']);
     expect(document.querySelector('a[download]')).toBeNull();
     vi.runAllTimers();
-    expect(revoke).toHaveBeenCalledWith('blob:x');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+  });
+});
+
+describe('withFinalNewline', () => {
+  it('ends text with exactly one line break', () => {
+    expect(withFinalNewline('a')).toBe('a\n');
+    expect(withFinalNewline('a\n')).toBe('a\n');
+    expect(withFinalNewline('a\n\n\n')).toBe('a\n');
+    expect(withFinalNewline('a\n\nb')).toBe('a\n\nb\n');
+  });
+
+  it('keeps CRLF text in CRLF', () => {
+    expect(withFinalNewline('a,b\r\n1,2')).toBe('a,b\r\n1,2\r\n');
+    expect(withFinalNewline('a,b\r\n1,2\r\n\r\n')).toBe('a,b\r\n1,2\r\n');
+  });
+});
+
+describe('manualCopyHint', () => {
+  it('names the right shortcut per platform', () => {
+    expect(manualCopyHint({ platform: 'MacIntel', userAgent: 'Macintosh', maxTouchPoints: 0 })).toBe('press ⌘C');
+    expect(manualCopyHint({ userAgentData: { platform: 'macOS', mobile: false } })).toBe('press ⌘C');
+    expect(manualCopyHint({ platform: 'Win32', userAgent: 'Windows NT 10.0' })).toBe('press Ctrl+C');
+    expect(manualCopyHint({ platform: 'Linux x86_64', userAgent: 'X11; Linux' })).toBe('press Ctrl+C');
+  });
+
+  it('gives touch devices a non-keyboard hint (including iPadOS, which reports a Mac)', () => {
+    expect(manualCopyHint({ platform: 'iPhone', userAgent: 'iPhone; Mobile' })).toBe(
+      'use Copy from the selection menu',
+    );
+    expect(manualCopyHint({ platform: 'MacIntel', userAgent: 'Macintosh', maxTouchPoints: 5 })).toBe(
+      'use Copy from the selection menu',
+    );
+    expect(manualCopyHint({ userAgentData: { platform: 'Android', mobile: true } })).toBe(
+      'use Copy from the selection menu',
+    );
+  });
+});
+
+describe('bindOutputActions', () => {
+  function mount(text: string, filename: string | (() => string) = 'out.txt') {
+    document.body.innerHTML = `
+      <div id="root">
+        <textarea id="out"></textarea>
+        <button data-action="copy">Copy</button>
+        <button data-action="download">Download</button>
+      </div>`;
+    const root = document.getElementById('root')!;
+    const output = document.getElementById('out') as HTMLTextAreaElement;
+    output.value = text;
+    bindOutputActions(root, { getText: () => output.value, filename, output });
+    const click = async (action: string) => {
+      root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!.click();
+      await vi.runAllTimersAsync();
+    };
+    return { root, output, click };
+  }
+
+  const toastText = () => document.getElementById('toast')?.textContent;
+
+  it('copies the text and confirms with a toast', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { click } = mount('hello');
+    await click('copy');
+    expect(writeText).toHaveBeenCalledWith('hello');
+    expect(toastText()).toBe('Copied');
+  });
+
+  it('says there is nothing to copy or download for blank output', async () => {
+    const { click } = mount('  \n');
+    await click('copy');
+    expect(toastText()).toBe('Nothing to copy yet');
+    await click('download');
+    expect(toastText()).toBe('Nothing to download yet');
+  });
+
+  it('selects the output and gives a platform hint when copying fails', async () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: 'Macintosh', maxTouchPoints: 0 });
+    document.execCommand = vi.fn().mockReturnValue(false);
+    const { output, click } = mount('hello');
+    await click('copy');
+    expect(toastText()).toBe('Could not copy. The output is selected: press ⌘C.');
+    expect(document.activeElement).toBe(output);
+    expect(output.selectionStart).toBe(0);
+    expect(output.selectionEnd).toBe(5);
+  });
+
+  it('downloads with exactly one final newline under the given name and announces it', async () => {
+    const { blobs, names } = captureDownloads();
+    const { click } = mount('a\nb\n\n', () => 'computed.txt');
+    await click('download');
+    expect(names).toEqual(['computed.txt']);
+    expect(await blobs[0]!.text()).toBe('a\nb\n');
+    expect(blobs[0]!.type).toBe('text/plain;charset=utf-8');
+    expect(document.getElementById('sr-live')!.textContent).toBe('Downloading computed.txt');
   });
 });

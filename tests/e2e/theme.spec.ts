@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-const TOGGLE = 'button[aria-label="Toggle color theme"]';
+const TOGGLE = '[data-theme-toggle]';
+const THEME_COLOR = 'meta[name="theme-color"]';
 
 test.describe('theme', () => {
   test('follows prefers-color-scheme: dark when nothing is stored', async ({ browser }) => {
@@ -25,13 +26,48 @@ test.describe('theme', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
+    await expect(page.locator(TOGGLE)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(THEME_COLOR)).toHaveAttribute('content', '#16140f');
+
     await page.locator(TOGGLE).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator(TOGGLE)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator(THEME_COLOR)).toHaveAttribute('content', '#f4efe6');
     expect(await page.evaluate(() => localStorage.getItem('tcw-theme'))).toBe('light');
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate(() => localStorage.getItem('tcw-theme'))).toBe('light');
+    await context.close();
+  });
+
+  test('the toggle is a named toggle button with exactly one theme-color meta', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', /true|false/);
+    await expect(page.locator(THEME_COLOR)).toHaveCount(1);
+  });
+
+  test('a manual choice wins over an OS change even when localStorage throws', async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: 'light' });
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const fail = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      Object.defineProperty(window, 'localStorage', { get: fail, configurable: true });
+    });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+    // Without a manual choice the page follows the OS live.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.locator(TOGGLE).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await context.close();
   });
 

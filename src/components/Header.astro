@@ -8,7 +8,10 @@ interface Props {
   activePath?: string;
 }
 
-const activePath = Astro.props.activePath ?? Astro.url.pathname;
+const current = Astro.url.pathname;
+const section = Astro.props.activePath ?? current;
+/** "page" on the hub itself; "true" when the hub is only the section the current page belongs to. */
+const ariaCurrent = (path: string) => (current === path ? 'page' : section.startsWith(path) ? 'true' : undefined);
 ---
 
 <header class="site-header">
@@ -21,7 +24,7 @@ const activePath = Astro.props.activePath ?? Astro.url.pathname;
         {
           HUBS.map((hub) => (
             <li>
-              <a href={hub.path} aria-current={activePath.startsWith(hub.path) ? 'page' : undefined}>
+              <a href={hub.path} aria-current={ariaCurrent(hub.path)}>
                 {hub.navLabel}
               </a>
             </li>
@@ -116,7 +119,7 @@ const activePath = Astro.props.activePath ?? Astro.url.pathname;
   }
 
   .hubs a:hover::after,
-  .hubs a[aria-current='page']::after {
+  .hubs a[aria-current]::after {
     transform: scaleX(1);
   }
 

@@ -20,7 +20,6 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow-x: clip;
   background-color: var(--paper);
   /* Ruler grid — the signature workshop surface. */
   background-image:
@@ -113,8 +112,7 @@ h4 {
 
 /* Display emphasis: italic accent. Used only at heading sizes (large text, AA 3:1). */
 h1 em,
-h2 em,
-.display em {
+h2 em {
   font-style: italic;
   color: var(--accent);
 }
@@ -179,6 +177,11 @@ pre {
   font-size: 0.9em;
 }
 
+/* The <pre> already sets the size; don't shrink its <code> a second time. */
+pre code {
+  font-size: inherit;
+}
+
 :not(pre) > code {
   background: var(--card);
   border: 1px solid var(--ink-soft);
@@ -227,10 +230,6 @@ hr {
   .container {
     padding-inline: var(--s-8);
   }
-}
-
-.stack > * + * {
-  margin-top: var(--s-4);
 }
 
 /* ---------- Labels ---------- */
@@ -472,18 +471,27 @@ a.card:active {
   }
 }
 
-/* role="group"/"radiogroup" with aria-labelledby pointing at .widget-options-label. */
+/* <fieldset class="widget-options"><legend class="widget-options-label">…</legend>
+   + .opt chips. The floated legend is laid out as a flex item next to the chips
+   (a floated legend is not "rendered" in the fieldset border), while keeping
+   the native group name for assistive tech. */
 .widget-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2) var(--s-3);
   min-width: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .widget-options-label {
+  float: left;
   min-width: 6.5rem;
   margin: 0;
+  padding: 0;
   color: var(--muted);
 }
 
@@ -501,7 +509,8 @@ a.card:active {
   gap: var(--s-2);
   min-height: 44px;
   padding: 0 var(--s-3);
-  border: 1px solid var(--ink-soft);
+  /* --muted keeps unselected chips clearly interactive (≥ 3:1 non-text contrast). */
+  border: 1px solid var(--muted);
   background: var(--paper);
   font-size: 0.875rem;
   line-height: 1.3;

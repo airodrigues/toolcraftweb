@@ -7,38 +7,47 @@
 import CodeArea from '../components/CodeArea.astro';
 import type { WidgetProps } from './registry';
 
-type Props = WidgetProps;
+type Props = WidgetProps<'slugify'>;
 
-const { config } = Astro.props;
+const { engine, slug } = Astro.props;
 ---
 
-<div class="widget slug" data-widget="slugify" data-config={JSON.stringify(config)}>
+<div class="widget slug" data-widget={engine}>
   <div class="widget-panes">
     <CodeArea
-      id="slug-input"
+      id={`${slug}-input`}
+      field="input"
       label="01 — Input"
       placeholder="Type a title, e.g. Ten Café Recipes for 2026"
       rows={4}
       wrap="soft"
     />
-    <CodeArea id="slug-output" label="02 — Output" readonly rows={4} />
+    <CodeArea id={`${slug}-output`} field="output" label="02 — Output" readonly rows={4} />
   </div>
 
   <div class="slug-options">
-    <div class="widget-options" role="radiogroup" aria-labelledby="slug-mode-label">
-      <p class="widget-options-label label-mono" id="slug-mode-label">Mode</p>
-      <label class="opt"><input type="radio" name="slug-mode" value="single" checked /> Single slug</label>
-      <label class="opt"><input type="radio" name="slug-mode" value="batch" /> One per line</label>
-    </div>
-    <div class="widget-options" role="radiogroup" aria-labelledby="slug-sep-label">
-      <p class="widget-options-label label-mono" id="slug-sep-label">Separator</p>
-      <label class="opt"><input type="radio" name="slug-sep" value="-" checked /> Hyphen (-)</label>
-      <label class="opt"><input type="radio" name="slug-sep" value="_" /> Underscore (_)</label>
-    </div>
-    <div class="widget-options" role="group" aria-labelledby="slug-case-label">
-      <p class="widget-options-label label-mono" id="slug-case-label">Case</p>
-      <label class="opt"><input type="checkbox" name="slug-lower" checked /> Lowercase</label>
-    </div>
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Mode</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-mode`} data-option="mode" value="single" checked /> Single slug
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-mode`} data-option="mode" value="batch" /> One per line
+      </label>
+    </fieldset>
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Separator</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-sep`} data-option="separator" value="-" checked /> Hyphen (-)
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-sep`} data-option="separator" value="_" /> Underscore (_)
+      </label>
+    </fieldset>
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Case</legend>
+      <label class="opt"><input type="checkbox" data-option="lowercase" checked /> Lowercase</label>
+    </fieldset>
   </div>
 
   <div class="widget-bar">

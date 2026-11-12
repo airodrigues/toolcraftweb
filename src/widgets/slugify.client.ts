@@ -3,21 +3,21 @@
  * (never src/data, which would bundle Zod).
  */
 import { slugify, slugifyLines, type SlugifyOptions, type SlugSeparator } from '../engines/text/slugify';
-import { announce, copyText, downloadBlob, toast } from '../lib/client/ui';
+import { announce, bindOutputActions } from '../lib/client/ui';
 
 const DEBOUNCE_MS = 150;
-const FILENAME = 'slugs.txt';
 
 export function mountSlugify(root: HTMLElement): void {
-  const input = root.querySelector<HTMLTextAreaElement>('#slug-input')!;
-  const output = root.querySelector<HTMLTextAreaElement>('#slug-output')!;
+  const input = root.querySelector<HTMLTextAreaElement>('[data-field="input"]')!;
+  const output = root.querySelector<HTMLTextAreaElement>('[data-field="output"]')!;
   const stats = root.querySelector<HTMLElement>('[data-stats]')!;
 
-  const checked = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
-  const batch = () => checked('slug-mode') === 'batch';
+  const checked = (option: string) =>
+    root.querySelector<HTMLInputElement>(`input[data-option="${option}"]:checked`)?.value;
+  const batch = () => checked('mode') === 'batch';
   const options = (): SlugifyOptions => ({
-    separator: (checked('slug-sep') as SlugSeparator | undefined) ?? '-',
-    lowercase: root.querySelector<HTMLInputElement>('input[name="slug-lower"]')?.checked ?? true,
+    separator: (checked('separator') as SlugSeparator | undefined) ?? '-',
+    lowercase: root.querySelector<HTMLInputElement>('input[data-option="lowercase"]')?.checked ?? true,
   });
 
   let announceNext = false;
@@ -31,7 +31,8 @@ export function mountSlugify(root: HTMLElement): void {
     if (text.trim() === '') {
       message = 'Type or paste text to start';
     } else if (batch()) {
-      const n = result === '' ? 0 : result.split('\n').length;
+      // Blank lines stay blank to keep rows aligned; count the slugs only.
+      const n = result.split('\n').filter((s) => s !== '').length;
       message = `${n} ${n === 1 ? 'slug' : 'slugs'}`;
     } else if (result === '') {
       message = 'No letters or digits to keep';
@@ -39,7 +40,7 @@ export function mountSlugify(root: HTMLElement): void {
       message = `Slug length: ${result.length} ${result.length === 1 ? 'character' : 'characters'}`;
     }
     stats.textContent = message;
-    if (announceNext && text.trim() !== '') announce(result === '' ? message : `Slug updated. ${message}`);
+    if (announceNext && text.trim() !== '') announce(result.trim() === '' ? message : `Slug updated. ${message}`);
     announceNext = false;
   };
 
@@ -57,16 +58,5 @@ export function mountSlugify(root: HTMLElement): void {
     update();
   });
 
-  root.querySelector('[data-action="copy"]')?.addEventListener('click', async () => {
-    if (output.value === '') return toast('Nothing to copy yet');
-    toast((await copyText(output.value)) ? 'Copied' : 'Copy failed: select the output and press Ctrl+C');
-  });
-
-  root.querySelector('[data-action="download"]')?.addEventListener('click', () => {
-    if (output.value === '') return toast('Nothing to download yet');
-    downloadBlob(new Blob([output.value + '\n'], { type: 'text/plain;charset=utf-8' }), FILENAME);
-    announce(`Downloading ${FILENAME}`);
-  });
-
-  if (input.value !== '') update();
+  bindOutputActions(root, { getText: () => output.value, filename: 'slugs.txt', output });
 }

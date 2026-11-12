@@ -2,9 +2,13 @@
 /**
  * Labelled monospace text area for code or text input/output. Buttons such as
  * copy, download or clear go in the `actions` slot, on the label row.
+ * Widgets derive `id` from their slug (unique on the page) and find the
+ * textarea from their client script by `data-field`, set from `field`.
  */
 interface Props {
   id: string;
+  /** Rendered as `data-field`, e.g. "input" or "output". */
+  field?: string;
   label: string;
   placeholder?: string;
   readonly?: boolean;
@@ -13,7 +17,7 @@ interface Props {
   wrap?: 'soft' | 'off';
 }
 
-const { id, label, placeholder, readonly = false, rows = 10, wrap = 'off' } = Astro.props;
+const { id, field, label, placeholder, readonly = false, rows = 10, wrap = 'off' } = Astro.props;
 const hasActions = Astro.slots.has('actions');
 ---
 
@@ -30,6 +34,7 @@ const hasActions = Astro.slots.has('actions');
   </div>
   <textarea
     id={id}
+    data-field={field}
     rows={rows}
     placeholder={placeholder}
     readonly={readonly}

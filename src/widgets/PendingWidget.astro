@@ -1,17 +1,17 @@
 ---
 /**
  * Placeholder mounted for engines whose widget has not landed yet. It follows
- * the widget convention (the root carries data-widget and data-config), so the
- * page-structure checks already apply before the real widget replaces it.
+ * the widget convention (the root carries data-widget), so the page-structure
+ * checks already apply before the real widget replaces it.
  */
 import type { WidgetProps } from './registry';
 
 type Props = WidgetProps;
 
-const { config, engine } = Astro.props;
+const { engine } = Astro.props;
 ---
 
-<div class="widget pending" data-widget={engine} data-config={JSON.stringify(config)}>
+<div class="widget pending" data-widget={engine}>
   <div class="panes">
     <div class="pane">
       <span class="label-mono">01 — Input</span>

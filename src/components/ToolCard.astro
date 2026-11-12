@@ -11,13 +11,18 @@ interface Props {
 const { tool, headingLevel: Heading = 'h3' } = Astro.props;
 ---
 
-<a class="card tool-card" href={`/${tool.slug}/`}>
+<a
+  class="card tool-card"
+  href={`/${tool.slug}/`}
+  aria-labelledby={`card-${tool.slug}-name`}
+  aria-describedby={`card-${tool.slug}-tagline`}
+>
   <span class="top">
     <span class="icon-box"><ToolIcon slug={tool.slug} size={26} /></span>
-    <span class="no label-mono"><span class="visually-hidden">Catalog number </span>No. {tool.catalogNo}</span>
+    <span class="no label-mono" aria-hidden="true">No. {tool.catalogNo}</span>
   </span>
-  <Heading class="name">{tool.seo.shortName}</Heading>
-  <p class="tagline">{tool.seo.tagline}</p>
+  <Heading class="name" id={`card-${tool.slug}-name`}>{tool.seo.shortName}</Heading>
+  <p class="tagline" id={`card-${tool.slug}-tagline`}>{tool.seo.tagline}</p>
   <span class="go label-mono" aria-hidden="true">Open tool <span class="arrow">→</span></span>
 </a>
 
@@ -87,7 +92,7 @@ const { tool, headingLevel: Heading = 'h3' } = Astro.props;
 
   .tool-card:hover .icon-box {
     background: var(--accent);
-    color: #1b1a17;
+    color: var(--on-accent);
   }
 
   .tool-card:hover .arrow {

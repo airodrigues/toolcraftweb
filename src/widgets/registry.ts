@@ -1,29 +1,39 @@
 /**
  * Engine id → widget component. The tool page renders
- *   <Widget config={tool.engineConfig} slug={tool.slug} engine={tool.engine} />
- * where `Widget = widgetFor(tool.engine)`. Every widget's root element carries
- * `data-widget="<engineId>"` and `data-config` (JSON of `config`); client
- * scripts read their settings from there, never from src/data (that would
- * bundle Zod). `engine` is passed so shared placeholders can label themselves;
- * real widgets may ignore it.
+ *   <Widget engine={tool.engine} config={tool.engineConfig} slug={tool.slug} />
+ * where `Widget = widgetFor(tool.engine)`.
+ *
+ * Widget convention:
+ * - The widget takes its mode from `engine`. `config` is the tool's
+ *   `engineConfig`, already validated against `engineConfigSchemas[engine]`
+ *   (src/data/schema.ts), so it is typed and trustworthy.
+ * - The root element carries `data-widget="<engineId>"`. Anything else the
+ *   client script needs from the server (a direction, a preset) is rendered as
+ *   an explicit `data-*` attribute on the root. Client scripts never import
+ *   src/data (that would bundle Zod).
+ * - Element ids are derived from `slug` (`${slug}-input`), and client scripts
+ *   find elements inside their own root by `data-field`, never by global id.
+ * - Option groups are `<fieldset class="widget-options">` + `<legend>`.
+ * - Copy/Download buttons are wired with `bindOutputActions` (src/lib/client/ui.ts).
  *
  * Each widget task replaces its PendingWidget entry.
  */
-import type { EngineId } from '../data/schema';
+import type { EngineConfig, EngineId } from '../data/schema';
 import PendingWidget from './PendingWidget.astro';
 import Slugify from './Slugify.astro';
 import TextTransform from './TextTransform.astro';
 import Uuid from './Uuid.astro';
 
-export type WidgetProps = {
-  config: Record<string, unknown>;
+export type WidgetProps<E extends EngineId = EngineId> = {
+  engine: E;
+  config: EngineConfig<E>;
   slug: string;
-  engine: EngineId;
 };
 
-export type WidgetComponent = (props: WidgetProps) => unknown;
+/** A widget for engine E must accept WidgetProps<E>; `satisfies` below checks each entry. */
+type WidgetFor<E extends EngineId> = (props: WidgetProps<E>) => unknown;
 
-const WIDGETS: Record<EngineId, WidgetComponent> = {
+const WIDGETS = {
   'line-breaks': TextTransform,
   'extra-spaces': TextTransform,
   slugify: Slugify,
@@ -40,8 +50,8 @@ const WIDGETS: Record<EngineId, WidgetComponent> = {
   'svg-to-pdf': PendingWidget,
   'png-to-webp': PendingWidget,
   'webp-to-png': PendingWidget,
-};
+} satisfies { [E in EngineId]: WidgetFor<E> };
 
-export function widgetFor(engine: EngineId): WidgetComponent {
-  return WIDGETS[engine];
+export function widgetFor<E extends EngineId>(engine: E): WidgetFor<E> {
+  return WIDGETS[engine] as WidgetFor<E>;
 }

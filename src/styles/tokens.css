@@ -14,6 +14,8 @@
   --card: #fffdf8;
   --accent: #e4572e;
   --accent-text: #b83d18;
+  /* text/icons drawn on an --accent fill (same dark ink in both themes) */
+  --on-accent: #1b1a17;
   --grid: rgba(27, 26, 23, 0.06);
   /* derived */
   --paper-sunk: #ece5d8;
@@ -29,6 +31,7 @@
   --card: #1f1c16;
   --accent: #ff6b3d;
   --accent-text: #ff8a63;
+  --on-accent: #1b1a17;
   --grid: rgba(237, 230, 216, 0.05);
   /* derived */
   --paper-sunk: #110f0b;
@@ -46,6 +49,7 @@
     --card: #1f1c16;
     --accent: #ff6b3d;
     --accent-text: #ff8a63;
+    --on-accent: #1b1a17;
     --grid: rgba(237, 230, 216, 0.05);
     --paper-sunk: #110f0b;
     --ink-soft: rgba(237, 230, 216, 0.14);
@@ -55,9 +59,11 @@
 
 :root {
   /* type */
-  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  /* Each web font is followed by its metric-matched fallback (src/styles/fonts.ts) to avoid layout shift on swap. */
+  --font-display: 'Fraunces', 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 
   /* fluid type scale (min @ 360px, max @ 1280px) */
   --step--2: 0.6875rem; /* 11px — mono labels */

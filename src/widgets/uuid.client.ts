@@ -4,15 +4,14 @@
  * replacing them. Imports engines and UI helpers only (never src/data).
  */
 import { clampCount, formatUuid, generateUuids, UUID_MAX, type UuidFormat } from '../engines/text/uuid';
-import { announce, copyText, downloadBlob, toast } from '../lib/client/ui';
+import { announce, bindOutputActions } from '../lib/client/ui';
 
-const FILENAME = 'uuids.txt';
 const CANONICAL: UuidFormat = { uppercase: false, hyphens: true, braces: false };
 
 export function mountUuid(root: HTMLElement): void {
   const form = root.querySelector<HTMLFormElement>('form')!;
-  const count = root.querySelector<HTMLInputElement>('#uuid-count')!;
-  const output = root.querySelector<HTMLTextAreaElement>('#uuid-output')!;
+  const count = root.querySelector<HTMLInputElement>('[data-field="count"]')!;
+  const output = root.querySelector<HTMLTextAreaElement>('[data-field="output"]')!;
   const stats = root.querySelector<HTMLElement>('[data-stats]')!;
   const box = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.checked ?? false;
 
@@ -45,16 +44,7 @@ export function mountUuid(root: HTMLElement): void {
     if (uuids.length > 0) announce('Format updated');
   });
 
-  root.querySelector('[data-action="copy"]')?.addEventListener('click', async () => {
-    if (output.value === '') return toast('Nothing to copy yet');
-    toast((await copyText(output.value)) ? 'Copied' : 'Copy failed: select the output and press Ctrl+C');
-  });
-
-  root.querySelector('[data-action="download"]')?.addEventListener('click', () => {
-    if (output.value === '') return toast('Nothing to download yet');
-    downloadBlob(new Blob([output.value + '\n'], { type: 'text/plain;charset=utf-8' }), FILENAME);
-    announce(`Downloading ${FILENAME}`);
-  });
+  bindOutputActions(root, { getText: () => output.value, filename: 'uuids.txt', output });
 
   // A first batch on arrival, so the page is useful without a click.
   generate(false);

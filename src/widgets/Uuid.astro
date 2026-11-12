@@ -6,31 +6,41 @@
 import CodeArea from '../components/CodeArea.astro';
 import type { WidgetProps } from './registry';
 
-type Props = WidgetProps;
+type Props = WidgetProps<'uuid'>;
 
-const { config } = Astro.props;
+const { engine, slug } = Astro.props;
 ---
 
-<div class="widget uuid" data-widget="uuid" data-config={JSON.stringify(config)}>
+<div class="widget uuid" data-widget={engine}>
   <form class="uuid-form" novalidate>
     <p class="label-mono uuid-step">01 — Options</p>
     <div class="uuid-row">
       <div class="uuid-count">
-        <label class="label-mono" for="uuid-count">How many (1–1000)</label>
-        <input id="uuid-count" name="count" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" />
+        <label class="label-mono" for={`${slug}-count`}>How many (1–1000)</label>
+        <input
+          id={`${slug}-count`}
+          data-field="count"
+          name="count"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="1000"
+          step="1"
+          value="10"
+        />
       </div>
       <button type="submit" class="btn">Generate</button>
     </div>
-    <div class="widget-options uuid-format" role="group" aria-labelledby="uuid-format-label">
-      <p class="widget-options-label label-mono" id="uuid-format-label">Format</p>
+    <fieldset class="widget-options uuid-format">
+      <legend class="widget-options-label label-mono">Format</legend>
       <label class="opt"><input type="checkbox" name="uppercase" /> Uppercase</label>
       <label class="opt"><input type="checkbox" name="nohyphens" /> No hyphens</label>
       <label class="opt"><input type="checkbox" name="braces" /> Braces {'{…}'}</label>
-    </div>
+    </fieldset>
   </form>
 
   <div class="uuid-out">
-    <CodeArea id="uuid-output" label="02 — Output" readonly rows={10} />
+    <CodeArea id={`${slug}-output`} field="output" label="02 — Output" readonly rows={10} />
   </div>
 
   <div class="widget-bar">

@@ -2,10 +2,19 @@
 /**
  * Light/dark toggle. The initial theme is set by the inline bootstrap in Base.astro;
  * this button flips `html[data-theme]` and persists the choice in localStorage['tcw-theme'].
+ * It is a toggle button named "Dark theme": aria-pressed is true while dark is on.
+ * Tests select it with [data-theme-toggle].
  */
 ---
 
-<button type="button" class="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+<button
+  type="button"
+  class="theme-toggle"
+  data-theme-toggle
+  aria-label="Dark theme"
+  aria-pressed="false"
+  title="Switch to dark theme"
+>
   <!-- moon: shown in light theme (switch to dark) -->
   <svg class="icon icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
     <path
@@ -77,22 +86,41 @@
 </style>
 
 <script>
+  type Theme = 'light' | 'dark';
+
   const KEY = 'tcw-theme';
+  /** --paper per theme (tokens.css), for the browser UI colour. */
+  const PAPER: Record<Theme, string> = { light: '#f4efe6', dark: '#16140f' };
   const root = document.documentElement;
   const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
 
-  const stored = (): string | null => {
-    try {
-      return localStorage.getItem(KEY);
-    } catch {
-      return null;
+  /** Set when the visitor clicks, so an OS change never overrides their choice (even without storage). */
+  let manual = false;
+  try {
+    const saved = localStorage.getItem(KEY);
+    manual = saved === 'light' || saved === 'dark';
+  } catch {
+    /* storage unavailable: nothing saved */
+  }
+
+  function apply(theme: Theme) {
+    root.dataset.theme = theme;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = PAPER[theme];
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(theme === 'dark'));
+      button.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
     }
-  };
+  }
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) {
+  apply(root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+  for (const button of buttons) {
     button.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
+      const next: Theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      manual = true;
+      apply(next);
       try {
         localStorage.setItem(KEY, next);
       } catch {
@@ -103,8 +131,6 @@
 
   // Follow the OS setting live until the visitor makes an explicit choice.
   media.addEventListener('change', (event) => {
-    if (stored() !== 'light' && stored() !== 'dark') {
-      root.dataset.theme = event.matches ? 'dark' : 'light';
-    }
+    if (!manual) apply(event.matches ? 'dark' : 'light');
   });
 </script>

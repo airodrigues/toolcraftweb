@@ -25,6 +25,7 @@ const { id, accept, multiple = false, label, hint } = Astro.props;
     id={id}
     accept={accept}
     multiple={multiple}
+    aria-labelledby={`${id}-label`}
     aria-describedby={`${id}-hint`}
   />
   <svg
@@ -42,7 +43,7 @@ const { id, accept, multiple = false, label, hint } = Astro.props;
     <path d="M12 15.5V4.5M7.5 8.8 12 4.4l4.5 4.4"></path>
     <path d="M4.5 14.5v3.2c0 1 .8 1.8 1.8 1.8h11.4c1 0 1.8-.8 1.8-1.8v-3.2"></path>
   </svg>
-  <span class="dz-label">{label}</span>
+  <span class="dz-label" id={`${id}-label`}>{label}</span>
   <span class="dz-hint" id={`${id}-hint`}>{hint}</span>
   <span class="dz-keys label-mono" aria-hidden="true">Click · Drop · <kbd>Ctrl</kbd>+<kbd>V</kbd></span>
 </label>
@@ -103,7 +104,7 @@ const { id, accept, multiple = false, label, hint } = Astro.props;
     const files = e.clipboardData?.files;
     if (!zone || !files || files.length === 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('textarea, input:not([type="file"]), [contenteditable="true"]')) return;
+    if (target?.closest('textarea, input:not([type="file"]), [contenteditable]:not([contenteditable="false"])')) return;
     e.preventDefault();
     emit(zone, files);
   });

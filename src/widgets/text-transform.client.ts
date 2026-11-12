@@ -5,7 +5,7 @@
 import { removeExtraSpaces, type ExtraSpacesOptions } from '../engines/text/extra-spaces';
 import { removeLineBreaks, type LineBreakMode } from '../engines/text/line-breaks';
 import { textStats, type TextStats } from '../engines/text/stats';
-import { announce, copyText, downloadBlob, toast } from '../lib/client/ui';
+import { announce, bindOutputActions } from '../lib/client/ui';
 
 type Kind = 'line-breaks' | 'extra-spaces';
 
@@ -19,16 +19,18 @@ const plural = (n: number, word: string) => `${n.toLocaleString('en-US')} ${word
 const describe = (s: TextStats) => `${plural(s.chars, 'char')} · ${plural(s.words, 'word')} · ${plural(s.lines, 'line')}`;
 
 export function mountTextTransform(root: HTMLElement): void {
+  // The server renders data-widget from the tool's validated engine id.
   const kind: Kind = root.dataset.widget === 'extra-spaces' ? 'extra-spaces' : 'line-breaks';
-  const input = root.querySelector<HTMLTextAreaElement>('#tt-input')!;
-  const output = root.querySelector<HTMLTextAreaElement>('#tt-output')!;
+  const input = root.querySelector<HTMLTextAreaElement>('[data-field="input"]')!;
+  const output = root.querySelector<HTMLTextAreaElement>('[data-field="output"]')!;
   const stats = root.querySelector<HTMLElement>('[data-stats]')!;
 
   const mode = (): LineBreakMode =>
-    (root.querySelector<HTMLInputElement>('input[name="tt-mode"]:checked')?.value as LineBreakMode) ?? 'space';
+    (root.querySelector<HTMLInputElement>('input[data-option="mode"]:checked')?.value as LineBreakMode) ?? 'space';
   const spaceOptions = (): ExtraSpacesOptions => {
     const on = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.checked ?? true;
     return {
+      normalizeSpaces: on('normalizeSpaces'),
       collapseSpaces: on('collapseSpaces'),
       tabsToSpace: on('tabsToSpace'),
       trimLines: on('trimLines'),
@@ -47,9 +49,7 @@ export function mountTextTransform(root: HTMLElement): void {
     if (text === '') {
       stats.textContent = 'Paste or type text to start';
     } else {
-      const before = textStats(text);
-      const after = textStats(result);
-      stats.textContent = `In ${describe(before)} → Out ${describe(after)}`;
+      stats.textContent = `In ${describe(textStats(text))} → Out ${describe(textStats(result))}`;
     }
     if (announceNext && text !== '') {
       const after = textStats(result);
@@ -59,12 +59,10 @@ export function mountTextTransform(root: HTMLElement): void {
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const schedule = () => {
+  input.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(update, DEBOUNCE_MS);
-  };
-
-  input.addEventListener('input', schedule);
+  });
   input.addEventListener('paste', () => {
     announceNext = true;
   });
@@ -74,17 +72,5 @@ export function mountTextTransform(root: HTMLElement): void {
     update();
   });
 
-  root.querySelector('[data-action="copy"]')?.addEventListener('click', async () => {
-    if (output.value === '') return toast('Nothing to copy yet');
-    toast((await copyText(output.value)) ? 'Copied' : 'Copy failed: select the output and press Ctrl+C');
-  });
-
-  root.querySelector('[data-action="download"]')?.addEventListener('click', () => {
-    if (output.value === '') return toast('Nothing to download yet');
-    downloadBlob(new Blob([output.value], { type: 'text/plain;charset=utf-8' }), FILENAMES[kind]);
-    announce(`Downloading ${FILENAMES[kind]}`);
-  });
-
-  // Restored form state (back/forward cache, autofill) gets processed too.
-  if (input.value !== '') update();
+  bindOutputActions(root, { getText: () => output.value, filename: FILENAMES[kind], output });
 }

@@ -25,6 +25,9 @@ const activePath = breadcrumbs?.[1]?.path;
 <!doctype html>
 <html lang="en">
   <head>
+    <meta charset="utf-8" />
+    <!-- One theme-color; the bootstrap below (and the toggle) set it to the active --paper. -->
+    <meta name="theme-color" content="#f4efe6" />
     <script is:inline>
       (function () {
         var t;
@@ -35,9 +38,10 @@ const activePath = breadcrumbs?.[1]?.path;
           t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         document.documentElement.setAttribute('data-theme', t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'dark' ? '#16140f' : '#f4efe6');
       })();
     </script>
-    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -50,8 +54,6 @@ const activePath = breadcrumbs?.[1]?.path;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#16140F" media="(prefers-color-scheme: dark)" />
     <meta name="generator" content={Astro.generator} />
 
     <meta property="og:type" content="website" />
