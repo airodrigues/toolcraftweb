@@ -18,10 +18,23 @@ const NOTICE_EXTERNAL =
 
 const NOTICE_FALLBACK = `This SVG has no usable viewBox and does not give both its width and its height in pixels, so the tool treats it as ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px and scales that square to each icon size. If the icon comes out too small or cut off, add a viewBox to the SVG, such as viewBox="0 0 24 24" for a 24 px icon.`;
 
-const notSquare = (width: number, height: number) =>
-  `This image is ${fmt(width)} × ${fmt(height)} px, not square, so it is centred in each icon with transparent space ${
+/**
+ * The notice for a source that is not square. `what` names the size the way
+ * it was read: a raster's pixels, an SVG's width/height (CSS px, or derived
+ * from the viewBox ratio) or an SVG's viewBox, whose numbers are user units.
+ */
+const notSquare = (width: number, height: number, what: 'image' | 'svg-size' | 'svg-viewbox') => {
+  const size = `${fmt(width)} × ${fmt(height)}`;
+  const subject =
+    what === 'image'
+      ? `This image is ${size} px`
+      : what === 'svg-size'
+        ? `This SVG's size is ${size} px`
+        : `This SVG's viewBox is ${size} units`;
+  return `${subject}, not square, so it is centred in each icon with transparent space ${
     width > height ? 'above and below' : 'on both sides'
   }.`;
+};
 
 const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
@@ -34,6 +47,13 @@ function formatBytes(bytes: number): string {
 const isSvgFile = (file: File) => /\.svg$/i.test(file.name) || file.type === 'image/svg+xml';
 const RASTER_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const isRasterFile = (file: File) => /\.(?:png|jpe?g|webp)$/i.test(file.name) || RASTER_TYPES.has(file.type);
+
+/** Fields whose paste belongs to the field itself. */
+const TEXT_ENTRY = [
+  'textarea',
+  '[contenteditable]:not([contenteditable="false"])',
+  'input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="range"])',
+].join(', ');
 
 /** Pasted text that is SVG markup (possibly after an XML declaration, comment or doctype). */
 const looksLikeSvg = (text: string) =>
@@ -232,7 +252,8 @@ export function mountIco(root: HTMLElement): void {
       }
     } catch (err) {
       if (id !== run) return null;
-      return fail(err instanceof Error ? err.message : String(err), 'file');
+      // Only a file is linked to the file input; pasted markup came from no field.
+      return fail(err instanceof Error ? err.message : String(err), src.name === undefined ? null : 'file');
     }
     if (id !== run) return null;
 
@@ -266,11 +287,15 @@ export function mountIco(root: HTMLElement): void {
     showFileName();
   };
 
-  /** A file that cannot be used replaces the current source with nothing, so no stale ICO remains. */
-  const rejectFile = (message: string) => {
+  /**
+   * An input that cannot be used replaces the current source with nothing, so
+   * no stale ICO remains. `target` is 'file' for a chosen file and null for
+   * pasted markup (no field holds it, so none is marked invalid).
+   */
+  const rejectFile = (message: string, target: ErrorTarget = 'file') => {
     setSource(null);
     clearOutput();
-    showError(message, 'file');
+    showError(message, target);
     announce(message);
     announceNext = false;
   };
@@ -278,17 +303,18 @@ export function mountIco(root: HTMLElement): void {
   const loadSvgText = (text: string, name: string | undefined, sizeNotice: string | null) => {
     const read = readSvgSize(text);
     if (!read.ok) {
-      return rejectFile(
-        name
-          ? `"${name}" is not a valid SVG. Check that it starts with <svg and that every tag is closed.`
-          : 'The pasted text is not a valid SVG. Check that it starts with <svg and that every tag is closed.',
-      );
+      return name
+        ? rejectFile(`"${name}" is not a valid SVG. Check that it starts with <svg and that every tag is closed.`)
+        : rejectFile(
+            'The pasted text is not a valid SVG. Check that it starts with <svg and that every tag is closed.',
+            null,
+          );
     }
     const { width, height, source: from } = read.value;
     const notes: string[] = [];
     if (sizeNotice) notes.push(sizeNotice);
     if (from === 'fallback') notes.push(NOTICE_FALLBACK);
-    else if (width !== height) notes.push(notSquare(width, height));
+    else if (width !== height) notes.push(notSquare(width, height, from === 'viewBox' ? 'svg-viewbox' : 'svg-size'));
     if (hasExternalRefs(text)) notes.push(NOTICE_EXTERNAL);
     setSource({ kind: 'svg', name, text, notes });
     update();
@@ -332,7 +358,7 @@ export function mountIco(root: HTMLElement): void {
     const notes: string[] = [];
     const sizeNotice = checkFileSize(chosen);
     if (sizeNotice) notes.push(sizeNotice);
-    if (bitmap.width !== bitmap.height) notes.push(notSquare(bitmap.width, bitmap.height));
+    if (bitmap.width !== bitmap.height) notes.push(notSquare(bitmap.width, bitmap.height, 'image'));
     announceNext = true;
     setSource({ kind: 'raster', name: chosen.name, bitmap, notes });
     update();
@@ -349,7 +375,10 @@ export function mountIco(root: HTMLElement): void {
     document.addEventListener('paste', (e) => {
       if (e.clipboardData?.files.length) return;
       const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+      // Leave pastes in text-entry fields alone. The dropzone's file input, the
+      // size checkboxes and the surface radios take no text, so a paste there
+      // (the dropzone advertises Ctrl+V) is handled here.
+      if (target?.closest(TEXT_ENTRY)) return;
       const text = e.clipboardData?.getData('text/plain') ?? '';
       if (!looksLikeSvg(text)) return;
       e.preventDefault();

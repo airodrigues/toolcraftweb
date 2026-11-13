@@ -430,6 +430,68 @@ test.describe('SVG to ICO', () => {
     expect((await downloadIco(page)).name).toBe('image.ico');
   });
 
+  for (const [where, focus] of [
+    ['the dropzone', (page: Page) => page.locator(ICO_FILE).focus()],
+    ['a size checkbox', (page: Page) => sizeBox(page, 64).focus()],
+  ] as const) {
+    test(`pasting SVG markup with focus on ${where} converts it`, async ({ page }) => {
+      await page.goto('/svg-to-ico/');
+      await focus(page);
+      const svg = readFileSync(fixture('logo-viewbox.svg'), 'utf8');
+      // A real paste fires on the focused element and bubbles up.
+      await page.evaluate((text) => {
+        const dt = new DataTransfer();
+        dt.setData('text/plain', text);
+        const event = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'clipboardData', { value: dt });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+      }, svg);
+      await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48 px · /);
+      await expect(sizeBox(page, 64)).not.toBeChecked();
+    });
+  }
+
+  test('invalid pasted markup shows an error without marking the file input invalid', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '<svg><g></svg>');
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      document.body.dispatchEvent(event);
+    });
+    await expect(page.locator(ERROR)).toContainText('The pasted text is not a valid SVG');
+    await expect(page.locator(ICO_FILE)).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(ICO_FILE)).toHaveAccessibleDescription(
+      'One .svg file. You can also paste SVG markup anywhere on this page.',
+    );
+  });
+
+  test('the not-square notice names viewBox units for a viewBox-only SVG', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(NOTICES)).toHaveText(
+      "This SVG's viewBox is 240 × 120 units, not square, so it is centred in each icon with transparent space above and below.",
+    );
+  });
+
+  test('a paste in a text field elsewhere on the page is left alone', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.evaluate(() => {
+      const field = document.createElement('input');
+      field.type = 'text';
+      field.id = 'probe';
+      document.body.append(field);
+      field.focus();
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"></svg>');
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      field.dispatchEvent(event);
+    });
+    await expect(page.locator(ICO_STATS)).toHaveText('Open or drop an SVG file, or paste SVG markup');
+  });
+
   test('unticking every size shows an error linked to the sizes', async ({ page }) => {
     await page.goto('/svg-to-ico/');
     await page.locator(ICO_FILE).setInputFiles(fixture('logo-sized.svg'));
@@ -460,7 +522,7 @@ test.describe('SVG to ICO', () => {
     await page.goto('/svg-to-ico/');
     await page.locator(ICO_FILE).setInputFiles(fixture('logo-sized.svg'));
     await expect(page.locator('#sr-live')).toHaveText(
-      /^ICO · 16, 32, 48 px · .*Ready to download\. 1 notice above the preview: This image is/,
+      /^ICO · 16, 32, 48 px · .*Ready to download\. 1 notice above the preview: This SVG's size is 64 × 32 px, not square/,
     );
   });
 
