@@ -54,7 +54,7 @@ Paste your input, check the output, then copy it or download it as a file. Inval
     seoTitle: 'Free CSS & Design Tools: px to rem, Aspect Ratio, Shadows',
     metaDescription:
       'Convert px to rem, calculate aspect ratios and video bitrates, and build CSS box shadows visually. Instant results, copy-ready output, nothing to install.',
-    intro: `Front-end and video work is full of small sums that are easy to get slightly wrong: a pixel value in rem at a non-default root size, the height that keeps an image at 16:9, the bitrate that fits a video into a size limit. These calculators do the arithmetic instantly and give you values you can paste straight into your stylesheet or export settings. Everything runs **locally in your browser**, with no sign-up and nothing sent anywhere.
+    intro: `Front-end and video work is full of small sums that are easy to get slightly wrong: a pixel value in rem at a non-default root size, the height that keeps an image at 16:9, the bitrate that fits a video into a size limit. These calculators do the arithmetic instantly and give you values you can paste straight into your stylesheet or export settings. Everything runs **locally in your browser**, with no sign-up, and what you type is never uploaded. A few calculators keep their settings in the page address so you can share a result; the [privacy policy](/privacy/) explains what that address carries.
 
 What is in the set:
 

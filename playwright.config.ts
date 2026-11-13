@@ -34,6 +34,8 @@ export default defineConfig({
       port: 4321,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
+      // No analytics beacon in the test build, even if the shell has a token: the privacy loop expects no third-party request.
+      env: { PUBLIC_CF_BEACON_TOKEN: '' },
     },
     {
       command: `npx wrangler pages dev dist --port ${PAGES_PORT} --ip 127.0.0.1`,

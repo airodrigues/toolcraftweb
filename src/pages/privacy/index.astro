@@ -41,21 +41,31 @@ import { SITE } from '../../config';
     A few calculators save their settings in the page address so you can bookmark or share a result: the px to rem and
     rem to px converters add <code>?base=</code> when you change the root font size, the aspect ratio calculators add{' '}
     <code>?w=</code>, <code>?h=</code> and <code>?ratio=</code>, and the box-shadow generator adds <code>?s=</code>
-    (the shadow layers). These hold only numbers and style values, never your files or pasted text. The address
-    changes in your browser only; nothing is sent when it does.
+    (the shadow layers). These hold only numbers and style values, never your files or pasted text. When you change a
+    setting, the address changes in your browser only; nothing is sent.
   </p>
   <p>
-    Because they are part of the address, they travel with any link you share, and they are sent to our host like any
-    other web address when that link is opened.
+    Because they are part of the address, they travel with any link you share. When that link is opened, the address,
+    settings included, is sent to our host and to our analytics (below), like any other web address.
   </p>
 
   <h2>Analytics</h2>
   <p>
     To see which pages are visited, we use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>. It is cookieless: it does not set cookies or use local storage to identify you, and it does not
-    follow you across other websites. It reports aggregate figures such as page views, the page address, the referring
-    site, browser and device type, country and page-load performance. Its script, loaded from{' '}
-    <code>static.cloudflareinsights.com</code>, is the only script on this site that comes from another domain. It
-    never sees the contents of the tools.
+    follow you across other websites. When a page loads, its script reports the page address you opened, including any
+    settings in it, together with the referring site, browser and device type, country and page-load performance;
+    Cloudflare shows us these as aggregate figures such as page views.
+  </p>
+  <p>
+    Settings you change after the page has loaded are not sent: the script is set up to report only the address a page
+    was opened with, not later changes to it. Cloudflare says its Web Analytics does not store query strings (the part
+    of an address after <code>?</code>, where those settings sit); that is Cloudflare's statement about its own
+    service. Your files, the text you type or paste and the results never leave your device, and the analytics script
+    never sees them.
+  </p>
+  <p>
+    The script, loaded from <code>static.cloudflareinsights.com</code>, is the only script on this site that comes
+    from another domain.
   </p>
 
   <h2>Hosting</h2>

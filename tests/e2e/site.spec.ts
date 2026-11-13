@@ -77,6 +77,24 @@ test.describe('legal pages', () => {
     await expect(main.locator('time[datetime]').first()).toBeVisible();
   });
 
+  test('/privacy/ says exactly what analytics receives: the address as opened, not later changes', async ({ page }) => {
+    await page.goto('/privacy/');
+    const main = page.locator('main');
+    await expect(main).not.toContainText('nothing is sent when it does');
+    await expect(main).toContainText('the page address you opened, including any settings in it');
+    await expect(main).toContainText('Settings you change after the page has loaded are not sent');
+    await expect(main).toContainText(/Cloudflare says/);
+    await expect(main.locator('time[datetime]').first()).toHaveAttribute('datetime', /^2026-11-1[3-9]/);
+  });
+
+  test('the test build has no analytics beacon (PUBLIC_CF_BEACON_TOKEN is unset)', async ({ page }) => {
+    for (const path of ['/', '/privacy/', '/px-to-rem-converter/']) {
+      await page.goto(path);
+      await expect(page.locator('script[src*="cloudflareinsights"]'), path).toHaveCount(0);
+      await expect(page.locator('script[data-cf-beacon]'), path).toHaveCount(0);
+    }
+  });
+
   test('/terms/ covers warranty, acceptable use and liability', async ({ page }) => {
     await page.goto('/terms/');
     const main = page.locator('main');

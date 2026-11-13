@@ -3,6 +3,7 @@ import { SITE } from '../config';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { fontFaceCss, preloadFonts } from '../styles/fonts';
+import { BEACON_SRC, beaconConfig } from '../lib/analytics';
 import '../styles/global.css';
 
 interface Props {
@@ -23,6 +24,8 @@ const canonical = new URL(canonicalPath, SITE.url).href;
 const ogImageUrl = new URL(ogImage, SITE.url).href;
 // Tool pages highlight their hub (the second crumb: Home › Hub › Tool).
 const activePath = breadcrumbs?.[1]?.path;
+// Cloudflare Web Analytics with SPA tracking off (see src/lib/analytics.ts); no token, no beacon.
+const beacon = beaconConfig(import.meta.env.PUBLIC_CF_BEACON_TOKEN);
 ---
 
 <!doctype html>
@@ -84,5 +87,6 @@ const activePath = breadcrumbs?.[1]?.path;
     <Footer />
     <div id="sr-live" class="visually-hidden" role="status" aria-live="polite"></div>
     <div id="toast" class="toast" aria-hidden="true"></div>
+    {beacon && <script is:inline defer src={BEACON_SRC} data-cf-beacon={beacon}></script>}
   </body>
 </html>
