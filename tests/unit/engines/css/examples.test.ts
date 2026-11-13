@@ -10,7 +10,7 @@ import {
   nearestCommonRatio,
   reduceRatio,
 } from '../../../../src/engines/css/aspect-ratio';
-import { convertBatch, formatBatch, formatNumber, pxToRem, remToPx } from '../../../../src/engines/css/px-rem';
+import { convertBatch, formatBatch, formatNumber, parseNumber, pxToRem, remToPx } from '../../../../src/engines/css/px-rem';
 import pxToRemTool from '../../../../src/data/tools/px-to-rem-converter';
 import remToPxTool from '../../../../src/data/tools/rem-to-px-converter';
 import aspectTool from '../../../../src/data/tools/aspect-ratio-calculator';
@@ -41,6 +41,12 @@ describe('px/rem pages', () => {
     expect(t.rows).toEqual(
       Array.from({ length: 64 }, (_, i) => [`${i + 1}px`, `${formatNumber(pxToRem(i + 1, 16))}rem`]),
     );
+  });
+
+  it('a comma is a decimal point, as both pages say: 1,000 is 1', () => {
+    expect(parseNumber('1,000')).toBe(1);
+    expect(pxToRemTool.content.details).toContain('not `1,000`');
+    expect(remToPxTool.content.details).toContain('`1,000` means 1');
   });
 
   it('rem-to-px table runs 0.125–4rem at 16, 10 and 20px roots', () => {

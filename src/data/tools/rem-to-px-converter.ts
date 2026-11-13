@@ -19,7 +19,7 @@ const tool: ToolDefinition = {
     howTo: [
       'Type a rem value in the Rem box. The pixel size appears below as you type, with the multiplication behind it.',
       'Set Root font size to the font size of your page’s html element. Leave it at 16 if your stylesheet does not change it.',
-      'For several values, paste one per line into the Batch box and read the pixel sizes on the right.',
+      'For several values, paste one per line into the Batch box and read the pixel sizes in the Batch result box.',
       'Click Copy to copy a result, or Download .txt to save the batch output.',
     ],
     useCases: [
@@ -42,7 +42,7 @@ const tool: ToolDefinition = {
     ],
     details: `**The formula.** px = rem × root font size. At the default root of 16px, 1.5rem × 16 = 24px. The root font size is the \`font-size\` of the \`html\` element, 16px in every major browser unless the reader or your stylesheet changes it.
 
-**What you can type.** \`1.5\`, \`1.5rem\`, \`.75\`, \`0,875\` (decimal comma) and negative values all work. A value that ends in \`px\` is already in pixels, so it is flagged rather than multiplied. Results keep at most four decimals, with trailing zeros removed.
+**What you can type.** \`1.5\`, \`1.5rem\`, \`.75\`, \`0,875\` (decimal comma) and negative values all work. A comma is read as a decimal point, so \`1,000\` means 1, not a thousand. A value that ends in \`px\` is already in pixels, so it is flagged rather than multiplied. Results keep at most four decimals, with trailing zeros removed.
 
 **Fractional pixels are normal.** 0.875rem at a 10px root is 8.75px. Browsers lay out text and boxes at fractional sizes and round only when drawing, so a result like this is not a mistake in your CSS.
 

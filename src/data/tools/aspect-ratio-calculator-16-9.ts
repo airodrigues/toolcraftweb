@@ -9,7 +9,7 @@ const tool: ToolDefinition = {
   seo: {
     title: '16:9 Aspect Ratio Calculator: Video & Screen Sizes',
     metaDescription:
-      'Get the height for any width at 16:9, or the width for any height, rounded to whole pixels. Includes every standard 16:9 resolution from 360p to 8K. Free.',
+      'Get the height for any width at 16:9, or the width for any height, rounded to whole pixels. Includes the common 16:9 resolutions from 360p to 8K. Free.',
     h1: '16:9 Aspect Ratio Calculator',
     tagline: 'Size a video, a thumbnail or a screen layout at 16:9: type one side and get the other.',
     shortName: '16:9 calculator',
@@ -24,7 +24,7 @@ const tool: ToolDefinition = {
     useCases: [
       {
         title: 'YouTube uploads and thumbnails',
-        body: 'YouTube’s player is 16:9, and its standard upload sizes run from 640 × 360 to 3840 × 2160. Thumbnails are 1280 × 720. Check that an export or a custom crop lands exactly on 16:9 so the player shows no black bars.',
+        body: 'YouTube’s player is 16:9 and accepts uploads up to 8K (7680 × 4320); the table below lists the common sizes from 640 × 360 up. Thumbnails are 1280 × 720. Check that an export or a custom crop lands exactly on 16:9 so the player shows no black bars.',
       },
       {
         title: 'Video exports and screen recordings',

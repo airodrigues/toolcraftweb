@@ -17,7 +17,7 @@ const tool: ToolDefinition = {
   content: {
     howToTitle: 'How to convert px to rem',
     howTo: [
-      'Type a pixel value in the Pixels box. The rem value appears below as you type, with the sum that produced it.',
+      'Type a pixel value in the Pixels box. The rem value appears below as you type, with the calculation that produced it.',
       'If your site sets a different root font size, enter it in Root font size. The default, 16px, is what browsers use unless you change it.',
       'To convert a list, paste one value per line into the Batch box. Each line gets its own result, and blank lines are skipped.',
       'Click Copy to put the result on your clipboard, or Download .txt to save the batch as a file.',
@@ -42,7 +42,7 @@ const tool: ToolDefinition = {
     ],
     details: `**The formula.** rem = px ÷ root font size. With the default root of 16px, 24px ÷ 16 = 1.5rem. The root font size is the \`font-size\` of the \`html\` element: 16px in every major browser unless the user or your stylesheet changes it.
 
-**What you can type.** Whole numbers, decimals, negative values and a decimal comma all work: \`24\`, \`24px\`, \`13.5\`, \`12,5\` and \`-8\`. A value that ends in \`rem\` is already in rem, so it is flagged instead of being converted as if it were pixels. Results are rounded to at most four decimals, with trailing zeros dropped (0.09375rem shows as 0.0938rem). At a 16px root that rounding is under a thousandth of a pixel.
+**What you can type.** Whole numbers, decimals, negative values and a decimal comma all work: \`24\`, \`24px\`, \`13.5\`, \`12,5\` and \`-8\`. A comma is read as a decimal point, so type \`1000\`, not \`1,000\`, for a thousand. A value that ends in \`rem\` is already in rem, so it is flagged instead of being converted as if it were pixels. Results are rounded to at most four decimals, with trailing zeros dropped (0.09375rem shows as 0.0938rem). At a 16px root that rounding is under a thousandth of a pixel.
 
 **Batch mode.** Paste one value per line. Every non-blank line gives one line of output in the same order. A line that is not a number becomes a CSS comment such as \`/* abc: Not a number */\`, so you can see what failed and still paste the result into a stylesheet.
 
@@ -144,7 +144,7 @@ const tool: ToolDefinition = {
       },
       {
         q: 'Why does my result have four decimals?',
-        a: 'Some pixel values do not divide evenly by the root size. 1.5px at 16px is 0.09375rem, which the converter rounds to 0.0938rem. Four decimals keep the error below a thousandth of a pixel, far smaller than anything a screen can show.',
+        a: 'Some pixel values do not divide evenly by the root size. 1.5px at 16px is 0.09375rem, which the converter rounds to 0.0938rem. At a 16px root, four decimals keep the error below a thousandth of a pixel, far smaller than anything a screen can show.',
       },
     ],
   },

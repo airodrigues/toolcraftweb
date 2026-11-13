@@ -71,6 +71,21 @@ test.describe('px / rem converters', () => {
     });
   });
 
+  test('px to rem: results are announced once typing pauses', async ({ page }) => {
+    await page.goto('/px-to-rem-converter/');
+    const live = page.locator('#sr-live');
+    await expect(page.locator(RESULT)).toHaveAttribute('aria-live', 'off');
+    await page.locator(VALUE).fill('24');
+    await expect(live).toHaveText('Result: 1.5rem');
+    await page.locator(VALUE).fill('1.5rem');
+    await expect(live).toHaveText('Already in rem');
+    await page.locator(BATCH_IN).fill('12\n14px\nabc');
+    await expect(live).toHaveText('Batch: 2 values converted · 1 not converted');
+    await page.locator(VALUE).fill('32');
+    await page.locator(BASE).fill('10');
+    await expect(live).toHaveText('Result: 3.2rem. Batch: 2 values converted · 1 not converted');
+  });
+
   test('rem to px: 1.5rem is 24px, and the swap link goes back', async ({ page }) => {
     await page.goto('/rem-to-px-converter/');
     await page.locator(VALUE).fill('1.5');

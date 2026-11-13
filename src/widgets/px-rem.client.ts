@@ -12,10 +12,12 @@ import {
   remToPx,
   type Direction,
 } from '../engines/css/px-rem';
-import { bindOutputActions } from '../lib/client/ui';
+import { announce, bindOutputActions } from '../lib/client/ui';
 
 const DEFAULT_BASE = 16;
 const DEBOUNCE_MS = 150;
+/** Results are announced once typing pauses, not on every keystroke. */
+const ANNOUNCE_MS = 600;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -123,13 +125,38 @@ export function mountPxRem(root: HTMLElement): void {
     if (b.ok && b.value > 0) baseInput.value = formatNumber(b.value);
   }
 
-  valueInput.addEventListener('input', () => updateSingle(base()));
-  baseInput.addEventListener('input', updateAll);
+  /*
+   * Screen readers voice what the user types but not the results it produces,
+   * so results go through the shared announce() (as in the other widgets),
+   * once typing pauses. The result <output> has aria-live="off" so it is not
+   * read twice. Nothing is announced on page load.
+   */
+  const singleMessage = () =>
+    valueInput.value.trim() === '' && answer === '' ? '' : answer ? `Result: ${answer}` : formula.textContent ?? '';
+  const batchMessage = () => (batchInput.value.trim() === '' ? '' : `Batch: ${stats.textContent ?? ''}`);
+  let announceTimer: ReturnType<typeof setTimeout> | undefined;
+  const announceSoon = (message: () => string) => {
+    clearTimeout(announceTimer);
+    announceTimer = setTimeout(() => {
+      const text = message();
+      if (text !== '') announce(text);
+    }, ANNOUNCE_MS);
+  };
+
+  valueInput.addEventListener('input', () => {
+    updateSingle(base());
+    announceSoon(singleMessage);
+  });
+  baseInput.addEventListener('input', () => {
+    updateAll();
+    announceSoon(() => [singleMessage(), batchMessage()].filter((m) => m !== '').join('. '));
+  });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   batchInput.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(() => updateBatch(base()), DEBOUNCE_MS);
+    announceSoon(batchMessage);
   });
 
   bindOutputActions(single, { getText: () => answer, filename: `${to}-value.txt` });

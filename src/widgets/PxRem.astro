@@ -61,7 +61,8 @@ const batchPlaceholder = toRem ? '12\n14px\n18\n24' : '0.75\n0.875rem\n1.125\n1.
         class="pxrem-output"
         data-field="result"
         for={`${slug}-value ${slug}-base`}
-        aria-labelledby={`${slug}-result-label`}>—</output
+        aria-labelledby={`${slug}-result-label`}
+        aria-live="off">—</output
       >
       <p class="pxrem-formula" id={`${slug}-formula`} data-field="formula">Type a value in {from}</p>
     </div>
