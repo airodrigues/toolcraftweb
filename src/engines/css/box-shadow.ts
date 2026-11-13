@@ -77,11 +77,22 @@ export function isShadowLayer(v: unknown): v is ShadowLayer {
 /** Opacity as CSS writes it: 1, 0.5, 0.07. */
 const formatOpacity = (o: number) => String(Math.round(o * 100) / 100);
 
+/** The layer's color with its opacity: `rgba(228, 87, 46, 1)`. */
+export function layerColor(l: ShadowLayer): string {
+  const [r, g, b] = hexToRgb(l.color) ?? [0, 0, 0];
+  return `rgba(${r}, ${g}, ${b}, ${formatOpacity(l.opacity)})`;
+}
+
 /** `4px 4px 0px 0px rgba(228, 87, 46, 1)`, prefixed with `inset ` for inner shadows. */
 export function layerToCss(l: ShadowLayer): string {
-  const [r, g, b] = hexToRgb(l.color) ?? [0, 0, 0];
-  const css = `${l.x}px ${l.y}px ${l.blur}px ${l.spread}px rgba(${r}, ${g}, ${b}, ${formatOpacity(l.opacity)})`;
+  const css = `${l.x}px ${l.y}px ${l.blur}px ${l.spread}px ${layerColor(l)}`;
   return l.inset ? `inset ${css}` : css;
+}
+
+/** A short label for a layer in the layer list: `4px 4px 0px 0px · #E4572E at 100%`, plus ` · inset`. */
+export function describeLayer(l: ShadowLayer): string {
+  const pct = Math.round(l.opacity * 100);
+  return `${l.x}px ${l.y}px ${l.blur}px ${l.spread}px · ${l.color} at ${pct}%${l.inset ? ' · inset' : ''}`;
 }
 
 /** The value of `box-shadow`: the layers joined with `, `, or `none`. */
@@ -148,6 +159,9 @@ export function decodeLayers(s: string): ShadowLayer[] | null {
   }
   return layers;
 }
+
+/** The preset the generator starts with when the address has no `?s=`. */
+export const DEFAULT_PRESET = 'Soft';
 
 const layer = (x: number, y: number, blur: number, spread: number, color: string, opacity: number, inset = false) =>
   ({ x, y, blur, spread, color, opacity, inset }) satisfies ShadowLayer;

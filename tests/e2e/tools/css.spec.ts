@@ -253,3 +253,147 @@ test.describe('video bitrate calculator', () => {
     await expect(page.locator(SIZE)).toHaveValue('');
   });
 });
+
+test.describe('box-shadow generator', () => {
+  const PAGE = '/box-shadow-generator/';
+  const CSS = '[data-field="css"]';
+  const STATUS = '[data-field="status"]';
+  const LAYER_RADIOS = '[data-field="layers"] input[type="radio"]';
+  const SOFT = 'box-shadow: 0px 8px 24px -4px rgba(0, 0, 0, 0.12);';
+  const OFFSET = 'box-shadow: 4px 4px 0px 0px rgba(228, 87, 46, 1);';
+
+  test('starts on the Soft preset', async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator(CSS)).toHaveText(SOFT);
+    await expect(page.getByRole('button', { name: 'Soft' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(CSS)).toHaveAttribute('aria-live', 'off');
+  });
+
+  test('the Workshop offset preset, shared with ?s=, restores the same output', async ({ page }) => {
+    await page.goto(PAGE);
+    const preset = page.getByRole('button', { name: 'Workshop offset' });
+    await preset.click();
+    await expect(page.locator(CSS)).toContainText('box-shadow: 4px 4px 0px 0px');
+    await expect(page.locator(CSS)).toHaveText(OFFSET);
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Soft' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/\?s=4\.4\.0\.0\.E4572E\.100\.0$/);
+    const url = page.url();
+
+    await page.goto(url);
+    await expect(page.locator(CSS)).toHaveText(OFFSET);
+    await expect(page.getByRole('button', { name: 'Workshop offset' })).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(page.locator(CSS)).toHaveText(OFFSET);
+  });
+
+  test('each slider has a labelled number input; they stay in step', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.getByRole('spinbutton', { name: 'Horizontal offset (px)' }).fill('10');
+    await expect(page.getByRole('slider', { name: 'Horizontal offset (px)' })).toHaveValue('10');
+    await expect(page.locator(CSS)).toHaveText('box-shadow: 10px 8px 24px -4px rgba(0, 0, 0, 0.12);');
+
+    await page.getByRole('slider', { name: 'Blur (px)' }).fill('40');
+    await expect(page.getByRole('spinbutton', { name: 'Blur (px)' })).toHaveValue('40');
+    await page.getByRole('spinbutton', { name: 'Spread (px)' }).fill('-10');
+    await page.getByRole('spinbutton', { name: 'Vertical offset (px)' }).fill('-6');
+    await page.getByRole('spinbutton', { name: 'Opacity (%)' }).fill('50');
+    await page.getByRole('checkbox', { name: 'Inset (inner shadow)' }).check();
+    await expect(page.locator(CSS)).toHaveText('box-shadow: inset 10px -6px 40px -10px rgba(0, 0, 0, 0.5);');
+    await expect(page.getByRole('button', { name: 'Soft' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page).toHaveURL(/\?s=10\.-6\.40\.-10\.000000\.50\.1$/);
+    await expect(page.locator('#sr-live')).toHaveText('Layer 1: inset 10px -6px 40px -10px rgba(0, 0, 0, 0.5)');
+  });
+
+  test('an out-of-range number is flagged, then clamped when you leave the field', async ({ page }) => {
+    await page.goto(PAGE);
+    const blur = page.getByRole('spinbutton', { name: 'Blur (px)' });
+    await blur.fill('500');
+    await expect(blur).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(CSS)).toHaveText(SOFT);
+    await blur.blur();
+    await expect(blur).toHaveValue('200');
+    await expect(blur).not.toHaveAttribute('aria-invalid');
+    await expect(page.locator(CSS)).toHaveText('box-shadow: 0px 8px 200px -4px rgba(0, 0, 0, 0.12);');
+  });
+
+  test('the color picker sets the shadow color', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.getByLabel('Color', { exact: true }).fill('#336699');
+    await expect(page.locator(CSS)).toHaveText('box-shadow: 0px 8px 24px -4px rgba(51, 102, 153, 0.12);');
+  });
+
+  test('layers can be added, reordered and removed from the keyboard', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.getByRole('button', { name: 'Add layer' }).click();
+    await expect(page.locator(LAYER_RADIOS)).toHaveCount(2);
+    await expect(page.getByRole('radio', { name: /^Layer 2/ })).toBeChecked();
+    await expect(page.locator(CSS)).toHaveText(
+      'box-shadow: 0px 8px 24px -4px rgba(0, 0, 0, 0.12), 0px 4px 12px 0px rgba(0, 0, 0, 0.2);',
+    );
+    await expect(page.locator(STATUS)).toHaveText('2 layers · the first layer is drawn on top');
+    // Items the client builds get the same styles as the server-rendered ones.
+    const borders = await page
+      .locator('.bs-layer-pick')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).borderTopStyle));
+    expect(borders).toEqual(['solid', 'solid']);
+
+    // Move layer 2 up with the keyboard; Move up is then disabled, so focus goes to the layer.
+    const up = page.getByRole('button', { name: 'Move up' });
+    await up.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(CSS)).toHaveText(
+      'box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.2), 0px 8px 24px -4px rgba(0, 0, 0, 0.12);',
+    );
+    await expect(up).toBeDisabled();
+    await expect(page.getByRole('radio', { name: /^Layer 1/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^Layer 1/ })).toBeFocused();
+    await expect(page.locator('#sr-live')).toHaveText('Moved to layer 1 of 2');
+
+    // Move it back down: it is then last, so Move down is disabled and focus goes to the layer.
+    await page.getByRole('button', { name: 'Move down' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('radio', { name: /^Layer 2/ })).toBeFocused();
+
+    // Remove it: focus goes to the layer that takes its place.
+    await page.getByRole('button', { name: 'Remove' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(LAYER_RADIOS)).toHaveCount(1);
+    await expect(page.locator(CSS)).toHaveText(SOFT);
+    await expect(page.getByRole('radio', { name: /^Layer 1/ })).toBeFocused();
+    await expect(page.locator('#sr-live')).toHaveText('Layer removed · 1 layer');
+
+    // Remove the last one: the output is none and focus goes to Add layer.
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.locator(CSS)).toHaveText('box-shadow: none;');
+    await expect(page.getByRole('button', { name: 'Add layer' })).toBeFocused();
+    await expect(page).toHaveURL(/\?s=none$/);
+  });
+
+  test('the preview surface switches between light and dark', async ({ page }) => {
+    await page.goto(PAGE);
+    const stage = page.locator('[data-field="stage"]');
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await expect(stage).toHaveAttribute('data-surface', 'dark');
+    await page.getByRole('radio', { name: 'Light' }).check();
+    await expect(stage).toHaveAttribute('data-surface', 'light');
+    const shadow = await page.locator('[data-field="preview"]').evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow).toContain('24px');
+  });
+
+  test('a malformed or hostile ?s= is ignored', async ({ page }) => {
+    for (const s of [
+      '%%%',
+      '999.4.0.0.E4572E.100.0',
+      '4.4.0.0.E4572E;background:url(x).100.0',
+      '<img src=x onerror=alert(1)>',
+    ]) {
+      await page.goto(`${PAGE}?s=${encodeURIComponent(s)}`);
+      await expect(page.locator(CSS), s).toHaveText(SOFT);
+      await expect(page.locator(STATUS), s).toHaveText(
+        'The shared link could not be read, so the default shadow is shown',
+      );
+      await expect(page.locator('.widget img')).toHaveCount(0);
+    }
+  });
+});

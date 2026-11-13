@@ -20,6 +20,7 @@
  */
 import type { EngineConfig, EngineId } from '../data/schema';
 import AspectRatio from './AspectRatio.astro';
+import BoxShadow from './BoxShadow.astro';
 import DataConvert from './DataConvert.astro';
 import PendingWidget from './PendingWidget.astro';
 import PxRem from './PxRem.astro';
@@ -48,7 +49,7 @@ const WIDGETS = {
   'px-rem': PxRem,
   'aspect-ratio': AspectRatio,
   'video-bitrate': VideoBitrate,
-  'box-shadow': PendingWidget,
+  'box-shadow': BoxShadow,
   'svg-to-png': PendingWidget,
   ico: PendingWidget,
   'svg-to-pdf': PendingWidget,

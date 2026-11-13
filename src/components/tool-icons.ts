@@ -46,4 +46,7 @@ export const TOOL_ICONS: Record<string, string> = {
   // A film strip with a speed gauge needle: frames against a rate.
   'video-bitrate-calculator':
     '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx=".8"/><path d="M3.4 8.6h17.2M6.6 5.4v3.2M10.8 5.4v3.2M15 5.4v3.2M19.2 5.4v3.2"/><path d="M7.6 16.2a4.4 4.4 0 0 1 8.8 0"/><path d="M12 16.2l2.3-2.6"/>',
+  // A card with a hard offset shadow behind it, and a dashed soft edge.
+  'box-shadow-generator':
+    '<rect x="3.6" y="3.6" width="12.8" height="12.8" rx=".6"/><path d="M16.4 7.4h3.8v12.8H7.4v-3.8"/><path d="M21.2 10.4v1.6M21.2 14.4v1.6M11.2 21.2h1.6M14.8 21.2h1.6"/>',
 };

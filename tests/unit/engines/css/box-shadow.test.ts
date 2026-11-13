@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LAYER,
+  DEFAULT_PRESET,
   LIMITS,
   MAX_LAYERS,
   PRESETS,
   decodeLayers,
+  describeLayer,
   encodeLayers,
   hexToRgb,
   isShadowLayer,
@@ -30,6 +32,14 @@ describe('layerToCss', () => {
     expect(layerToCss({ ...soft, opacity: 0.07 })).toBe('0px 8px 24px -4px rgba(0, 0, 0, 0.07)');
     expect(layerToCss({ ...soft, opacity: 0 })).toBe('0px 8px 24px -4px rgba(0, 0, 0, 0)');
     expect(layerToCss({ ...soft, opacity: 0.5 })).toBe('0px 8px 24px -4px rgba(0, 0, 0, 0.5)');
+  });
+});
+
+describe('describeLayer', () => {
+  it('labels a layer for the layer list', () => {
+    expect(describeLayer(offset)).toBe('4px 4px 0px 0px · #E4572E at 100%');
+    expect(describeLayer(inner)).toBe('-3px 2px 6px 1px · #1b1a17 at 25% · inset');
+    expect(describeLayer({ ...soft, opacity: 0.07 })).toBe('0px 8px 24px -4px · #000000 at 7%');
   });
 });
 
@@ -219,6 +229,10 @@ describe('PRESETS', () => {
       expect(p.layers.length, p.name).toBeLessThanOrEqual(MAX_LAYERS);
       expect(p.layers.every(isShadowLayer), p.name).toBe(true);
     }
+  });
+
+  it('the default preset is one of them', () => {
+    expect(PRESETS.some((p) => p.name === DEFAULT_PRESET)).toBe(true);
   });
 
   it('Workshop offset is the site’s own 4px 4px accent shadow', () => {

@@ -101,7 +101,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['px-to-rem-converter', 'aspect-ratio-calculator', 'aspect-ratio-calculator-4-3'],
+  related: ['px-to-rem-converter', 'aspect-ratio-calculator', 'aspect-ratio-calculator-4-3', 'box-shadow-generator'],
   updated: '2026-11-12',
 };
 

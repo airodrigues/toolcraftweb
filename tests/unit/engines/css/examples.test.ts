@@ -17,6 +17,15 @@ import aspectTool from '../../../../src/data/tools/aspect-ratio-calculator';
 import aspect169Tool from '../../../../src/data/tools/aspect-ratio-calculator-16-9';
 import aspect43Tool from '../../../../src/data/tools/aspect-ratio-calculator-4-3';
 import videoTool from '../../../../src/data/tools/video-bitrate-calculator';
+import boxShadowTool from '../../../../src/data/tools/box-shadow-generator';
+import {
+  LIMITS,
+  MAX_LAYERS,
+  PRESETS,
+  layerToCss,
+  toCssDeclaration,
+  toCssValue,
+} from '../../../../src/engines/css/box-shadow';
 import { clusters } from '../../../../src/data/clusters';
 import {
   CODECS,
@@ -203,5 +212,41 @@ describe('video bitrate page', () => {
       expect(high.minKbps / std.minKbps, resolution).toBeCloseTo(1.5, 1);
       expect(high.maxKbps / std.maxKbps, resolution).toBeCloseTo(1.5, 1);
     }
+  });
+});
+
+describe('box-shadow page', () => {
+  it('example is the Layered preset’s declaration', () => {
+    const ex = boxShadowTool.content.example!;
+    const layered = PRESETS.find((p) => p.name === 'Layered')!;
+    expect(ex.input).toBe(`Layered (${layered.layers.length} layers)`);
+    expect(ex.output).toBe(toCssDeclaration(layered.layers));
+  });
+
+  it('table lists every preset with its value from the engine', () => {
+    const t = boxShadowTool.content.table!;
+    expect(t.rows).toEqual(PRESETS.map((p) => [p.name, toCssValue(p.layers)]));
+  });
+
+  it('figures quoted in the copy hold', () => {
+    const copy = JSON.stringify(boxShadowTool);
+    expect(MAX_LAYERS).toBe(10);
+    expect(copy).toContain('up to 10 layers');
+    expect(copy).toContain('as many as ten layers');
+    expect(PRESETS).toHaveLength(6);
+    expect(copy).toContain('six presets');
+    expect(LIMITS.x).toEqual({ min: -100, max: 100 });
+    expect(LIMITS.spread).toEqual({ min: -100, max: 100 });
+    expect(LIMITS.blur).toEqual({ min: 0, max: 200 });
+    expect(boxShadowTool.content.details).toContain('from −100 to 100 px and the blur from 0 to 200 px');
+    expect(layerToCss({ x: 4, y: 4, blur: 0, spread: 0, color: '#E4572E', opacity: 1, inset: false })).toBe(
+      '4px 4px 0px 0px rgba(228, 87, 46, 1)',
+    );
+    expect(boxShadowTool.content.details).toContain('`#E4572E` at 100% becomes `rgba(228, 87, 46, 1)`');
+    expect(toCssDeclaration([])).toBe('box-shadow: none;');
+    expect(toCssValue(PRESETS.find((p) => p.name === 'Soft')!.layers)).toBe('0px 8px 24px -4px rgba(0, 0, 0, 0.12)');
+    expect(copy).toContain('0px 8px 24px -4px rgba(0, 0, 0, 0.12)');
+    expect(PRESETS.find((p) => p.name === 'Layered')!.layers).toHaveLength(5);
+    expect(copy).toContain('stacks five faint shadows');
   });
 });
