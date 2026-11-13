@@ -1,3 +1,5 @@
 * text=auto eol=lf
+# Icons are binary: never diff or normalise them.
+*.ico binary
 # Fixtures are byte-exact (BOM, CRLF): never normalise line endings.
 tests/fixtures/** -text
