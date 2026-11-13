@@ -2,13 +2,15 @@
  * Client controller for SvgToPng.astro. The SVG is drawn locally through a
  * Blob URL `<img>` onto a canvas and encoded as PNG; nothing is fetched or
  * uploaded. Every change re-renders, so the preview is exactly the file
- * Download PNG saves. Never imports src/data (that would bundle Zod).
+ * Download PNG saves, and any error clears both. Never imports src/data
+ * (that would bundle Zod).
  */
 import { checkFileSize, outputFilename } from '../engines/image/filename';
 import { canvasToBlob, rasterizeSvg } from '../engines/image/rasterize';
 import {
   FALLBACK_SIZE,
   checkOutputSize,
+  fallbackNotice,
   fitToHeight,
   fitToWidth,
   hasExternalRefs,
@@ -21,7 +23,6 @@ import { announce, bindBlobDownload } from '../lib/client/ui';
 
 const DEBOUNCE_MS = 300;
 
-const NOTICE_FALLBACK = `This SVG has no width, height or viewBox, so it is drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
 const NOTICE_EXTERNAL =
   'This SVG refers to files outside itself, such as web fonts, linked images or stylesheets. Browsers do not load those when drawing an SVG as an image, so they will be missing from the PNG, and text is drawn in a font installed on your device instead. Embed the images and convert text to outlines before exporting.';
 
@@ -37,12 +38,17 @@ function formatBytes(bytes: number): string {
 const isSvgFile = (file: File) => /\.svg$/i.test(file.name) || file.type === 'image/svg+xml';
 
 /** Pasted text that is SVG markup (possibly after an XML declaration, comment or doctype). */
-const looksLikeSvg = (text: string) => /^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(text);
+const looksLikeSvg = (text: string) =>
+  /^\s*(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(text);
+
+type ErrorInput = 'file' | 'code' | null;
 
 export function mountSvgToPng(root: HTMLElement): void {
   const q = <T extends Element = HTMLElement>(field: string) => root.querySelector<T>(`[data-field="${field}"]`)!;
   const filePane = q('file-pane');
   const codePane = q('code-pane');
+  const fileInput = filePane.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const fileHint = fileInput.getAttribute('aria-describedby') ?? '';
   const fileNameEl = q('file-name');
   const code = q<HTMLTextAreaElement>('code');
   const errorEl = q('error');
@@ -51,15 +57,21 @@ export function mountSvgToPng(root: HTMLElement): void {
   const widthIn = q<HTMLInputElement>('width');
   const heightIn = q<HTMLInputElement>('height');
   const color = q<HTMLInputElement>('color');
+  const preview = q('preview');
   const previewImg = q<HTMLImageElement>('preview-img');
   const empty = q('empty');
   const stats = root.querySelector<HTMLElement>('[data-stats]')!;
   const idleText = stats.textContent ?? '';
 
-  /** The SVG being converted, and the name of the file it came from (for the download name). */
+  /** The SVG being converted. */
   let svgText = '';
-  let fileName: string | undefined;
-  let fileNotice: string | null = null;
+  /**
+   * The last file loaded: its name, text and size warning. They apply only
+   * while the SVG is still that file's text; pasted or edited code downloads
+   * as image.png and carries no file notice.
+   */
+  let file: { name: string; text: string; notice: string | null } | null = null;
+  const fromFile = () => file !== null && svgText === file.text;
   /** The SVG's own size, once it has been read. */
   let base: SvgSize | null = null;
   /** The latest render; Download awaits it so it always saves what the preview shows. */
@@ -88,10 +100,26 @@ export function mountSvgToPng(root: HTMLElement): void {
     }
   };
 
-  const showError = (message: string | null) => {
+  const showFileName = () => {
+    const show = fromFile();
+    fileNameEl.textContent = show ? file!.name : '';
+    fileNameEl.hidden = !show;
+  };
+
+  /**
+   * Show or clear the error. `input` names the field the error is about (the
+   * file input or the code box), which then gets aria-invalid and points at
+   * the message; errors about the size or the browser name no input.
+   */
+  const showError = (message: string | null, input: ErrorInput = null) => {
     errorEl.textContent = message ?? '';
     errorEl.hidden = message === null;
-    if (message !== null && !codePane.hidden) {
+    const onFile = message !== null && input === 'file';
+    const onCode = message !== null && input === 'code';
+    if (onFile) fileInput.setAttribute('aria-invalid', 'true');
+    else fileInput.removeAttribute('aria-invalid');
+    fileInput.setAttribute('aria-describedby', onFile ? `${fileHint} ${errorEl.id}`.trim() : fileHint);
+    if (onCode) {
       code.setAttribute('aria-invalid', 'true');
       code.setAttribute('aria-describedby', errorEl.id);
     } else {
@@ -109,6 +137,18 @@ export function mountSvgToPng(root: HTMLElement): void {
       }),
     );
     notices.hidden = items.length === 0;
+  };
+
+  /** Forget the result: no preview, nothing to download, idle status. Cancels any render in flight. */
+  const clearOutput = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    run++;
+    base = null;
+    current = Promise.resolve(null);
+    setPreview(null);
+    showNotices([]);
+    stats.textContent = idleText;
   };
 
   /** The output size for the current options, or an error message for the custom fields. */
@@ -132,8 +172,8 @@ export function mountSvgToPng(root: HTMLElement): void {
     heightIn.removeAttribute('aria-invalid');
   };
 
-  const fail = (message: string): never => {
-    showError(message);
+  const fail = (message: string, input: ErrorInput = null): never => {
+    showError(message, input);
     setPreview(null);
     stats.textContent = 'Fix the problem above to get a PNG';
     if (announceNext) announce(message);
@@ -142,10 +182,11 @@ export function mountSvgToPng(root: HTMLElement): void {
   };
 
   const render = async (id: number): Promise<Blob | null> => {
+    const notes = fromFile() && file!.notice ? [file!.notice] : [];
     if (svgText.trim() === '') {
       base = null;
       showError(null);
-      showNotices(fileNotice ? [fileNotice] : []);
+      showNotices(notes);
       setPreview(null);
       stats.textContent = idleText;
       announceNext = false;
@@ -153,16 +194,19 @@ export function mountSvgToPng(root: HTMLElement): void {
     }
 
     const read = readSvgSize(svgText);
-    const notes = fileNotice ? [fileNotice] : [];
     if (!read.ok) {
       base = null;
       showNotices(notes);
-      return fail('This is not a valid SVG. Check that the code starts with <svg and that every tag is closed.');
+      return fail(
+        'This is not a valid SVG. Check that the code starts with <svg and that every tag is closed.',
+        fromFile() ? 'file' : 'code',
+      );
     }
     const own = read.value;
     const changed = !base || base.width !== own.width || base.height !== own.height;
     base = own;
-    if (own.source === 'fallback') notes.push(NOTICE_FALLBACK);
+    const fallback = fallbackNotice(svgText);
+    if (fallback) notes.push(fallback);
     if (hasExternalRefs(svgText)) notes.push(NOTICE_EXTERNAL);
     showNotices(notes);
     if (changed && picked('size') === 'custom') fillCustom(scaleSize(own, 1));
@@ -178,6 +222,8 @@ export function mountSvgToPng(root: HTMLElement): void {
     try {
       const canvas = await rasterizeSvg(svgText, { ...size, background });
       try {
+        // Superseded by a newer change: skip the encode (large canvases are slow and costly).
+        if (id !== run) return null;
         blob = await canvasToBlob(canvas, 'image/png');
       } finally {
         // Release the pixel buffer now; large canvases hold a lot of memory (Safari especially).
@@ -194,7 +240,14 @@ export function mountSvgToPng(root: HTMLElement): void {
     setPreview(blob, size);
     const status = `PNG ${fmt(size.width)} × ${fmt(size.height)} px · ${formatBytes(blob.size)}`;
     stats.textContent = status;
-    if (announceNext) announce(`${status}. Ready to download.`);
+    if (announceNext) {
+      const count = notes.length === 1 ? '1 notice' : `${notes.length} notices`;
+      announce(
+        notes.length > 0
+          ? `${status}. Ready to download. ${count} above the preview: ${notes.join(' ')}`
+          : `${status}. Ready to download.`,
+      );
+    }
     announceNext = false;
     return blob;
   };
@@ -218,42 +271,44 @@ export function mountSvgToPng(root: HTMLElement): void {
     if (radio) radio.checked = true;
   };
 
-  const loadFile = async (file: File) => {
+  /** A file that cannot be used replaces the current SVG with nothing, so no stale PNG remains. */
+  const rejectFile = (message: string) => {
+    if (fromFile()) code.value = '';
+    svgText = '';
+    file = null;
+    showFileName();
+    clearOutput();
+    showError(message, 'file');
+    announce(message);
+    announceNext = false;
+  };
+
+  const loadFile = async (chosen: File) => {
     announceNext = true;
-    if (!isSvgFile(file)) {
-      showError(`"${file.name}" is not an SVG file. Choose a file that ends in .svg.`);
-      announce(`"${file.name}" is not an SVG file.`);
-      announceNext = false;
-      return;
+    if (!isSvgFile(chosen)) {
+      return rejectFile(`"${chosen.name}" is not an SVG file. Choose a file that ends in .svg.`);
     }
-    fileNotice = checkFileSize(file);
     let text: string;
     try {
-      text = await file.text();
+      text = await chosen.text();
     } catch {
-      showError(`"${file.name}" could not be read.`);
-      return;
+      return rejectFile(`"${chosen.name}" could not be read.`);
     }
+    file = { name: chosen.name, text, notice: checkFileSize(chosen) };
     svgText = text;
-    fileName = file.name;
     code.value = text;
-    fileNameEl.textContent = file.name;
-    fileNameEl.hidden = false;
+    showFileName();
     update();
   };
 
   root.addEventListener('tcw:files', (e) => {
-    const file = (e as CustomEvent<File[]>).detail[0];
-    if (file) void loadFile(file);
+    const chosen = (e as CustomEvent<File[]>).detail[0];
+    if (chosen) void loadFile(chosen);
   });
 
   code.addEventListener('input', () => {
     svgText = code.value;
-    fileNotice = null;
-    if (svgText.trim() === '') {
-      fileName = undefined;
-      fileNameEl.hidden = true;
-    }
+    showFileName();
     later();
   });
   code.addEventListener('paste', () => {
@@ -272,18 +327,13 @@ export function mountSvgToPng(root: HTMLElement): void {
     showSource('code');
     code.value = text;
     svgText = text;
-    fileName = undefined;
-    fileNotice = null;
-    fileNameEl.hidden = true;
+    showFileName();
     announceNext = true;
     update();
   });
 
   for (const radio of root.querySelectorAll<HTMLInputElement>('input[data-option="source"]')) {
-    radio.addEventListener('change', () => {
-      showSource(radio.value === 'code' ? 'code' : 'file');
-      showError(errorEl.hidden ? null : errorEl.textContent);
-    });
+    radio.addEventListener('change', () => showSource(radio.value === 'code' ? 'code' : 'file'));
   }
 
   for (const radio of root.querySelectorAll<HTMLInputElement>('input[data-option="size"]')) {
@@ -322,12 +372,19 @@ export function mountSvgToPng(root: HTMLElement): void {
     later();
   });
 
+  // Preview surface: display only; the PNG is the same on either.
+  for (const radio of root.querySelectorAll<HTMLInputElement>('input[data-option="surface"]')) {
+    radio.addEventListener('change', () => {
+      preview.dataset.surface = radio.value === 'dark' ? 'dark' : 'light';
+    });
+  }
+
   bindBlobDownload(root, {
     getBlob: () => {
       // Flush a pending debounced change so the file matches the latest input.
       if (timer !== undefined) update();
       return current;
     },
-    filename: () => outputFilename(fileName, 'png'),
+    filename: () => outputFilename(fromFile() ? file!.name : undefined, 'png'),
   });
 }

@@ -21,7 +21,7 @@ const tool: ToolDefinition = {
       'Drop an .svg file on the input or click it to choose one. To paste markup instead, choose SVG code and paste it into the box.',
       'Pick a size: 1×, 2×, 4× or 8× the SVG’s own size, or Custom to type a width or a height in pixels. The other side follows, so the image is never stretched.',
       'Leave the background transparent, or choose Color and pick the color that fills the empty areas.',
-      'Check the preview, then click Download PNG. The file is named after the SVG, so logo.svg downloads as logo.png; pasted code downloads as image.png.',
+      'Check the preview (switch it to the dark surface to check a white logo), then click Download PNG. The file is named after the SVG, so logo.svg downloads as logo.png; pasted or edited code downloads as image.png.',
     ],
     useCases: [
       {
@@ -47,9 +47,9 @@ const tool: ToolDefinition = {
 
 **Transparency.** Anything the SVG does not paint stays transparent in the PNG, and the preview shows those areas over a checkerboard. Choose Color to fill them with a solid color instead.
 
-**Fonts and linked files.** The SVG is drawn as an image, and browsers do not let an SVG drawn as an image load anything from outside the file: web fonts brought in with \`@import\` or a font URL, linked images and external stylesheets are left out. Text then uses a font installed on your device, or a default one. Fonts and images embedded in the SVG as \`data:\` URLs still work. The tool shows a notice when the SVG refers to a web address (http, https or //), and it never fetches those addresses.
+**Fonts and linked files.** The SVG is drawn as an image, and browsers do not let an SVG drawn as an image load anything from outside the file: web fonts brought in with \`@import\` or a font URL, linked images and external stylesheets are left out. Text then uses a font installed on your device, or a default one. Fonts and images embedded in the SVG as \`data:\` URLs still work. The tool shows a notice when the SVG would load a font, an image or a stylesheet from a web address (http, https or //), and it never fetches those addresses.
 
-**Limits.** The largest PNG is 16,384 px on a side and 67 megapixels in total (for example 8192 × 8192 px). Beyond that browsers cannot reliably draw it, so the tool shows an error instead of producing a blank image. Files over 50 MB get a warning, as they can be slow to convert. Scripts inside an SVG do not run, and an animated SVG gives a single still image.
+**Limits.** The largest PNG is 16,384 px on a side and 67 megapixels in total (for example 8192 × 8192 px). Beyond that browsers cannot reliably draw it, so the tool shows an error instead of producing a blank image. Files over 50 MB get a warning, as they can be slow to convert. Scripts inside an SVG do not run, and an animated SVG gives a single still image. Some browsers, Safari among them, refuse to export an SVG that holds HTML inside a \`<foreignObject>\` element; the tool then says so.
 
 **Rendering.** The PNG is drawn by your browser’s own SVG renderer, so text antialiasing and a few rarely used SVG features can differ slightly between browsers.`,
     example: {

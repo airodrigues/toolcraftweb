@@ -140,6 +140,71 @@ test.describe('SVG to PNG', () => {
   });
 });
 
+test.describe('SVG to PNG: state and accessibility', () => {
+  test('a bad file after a good one clears the preview and the download', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.locator(FILE_INPUT).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(STATS)).toHaveText(/^PNG 240 × 120 px · /);
+    await page.locator(FILE_INPUT).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([1]) });
+    await expect(page.locator(ERROR)).toContainText('"photo.png" is not an SVG file');
+    await expect(page.locator('[data-field="preview-img"]')).toBeHidden();
+    await expect(page.locator('[data-field="file-name"]')).toBeHidden();
+    await expect(page.locator(STATS)).toHaveText('Open or drop an SVG file, or paste SVG code');
+    await page.getByRole('button', { name: 'Download PNG' }).click();
+    await expect(page.locator('#toast')).toHaveText('Nothing to download yet');
+  });
+
+  test('code pasted or edited after a file was loaded downloads as image.png', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.locator(FILE_INPUT).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(STATS)).toHaveText(/^PNG 240 × 120 px · /);
+    expect((await downloadPng(page)).name).toBe('logo-viewbox.png');
+    await useCode(page, readFileSync(fixture('logo-sized.svg'), 'utf8'));
+    await expect(page.locator(STATS)).toHaveText(/^PNG 64 × 32 px · /);
+    expect((await downloadPng(page)).name).toBe('image.png');
+  });
+
+  test('the fallback notice names the real reason', async ({ page }) => {
+    await page.goto(PAGE);
+    await useCode(page, '<svg xmlns="http://www.w3.org/2000/svg" width="100"></svg>');
+    await expect(page.locator(NOTICES)).toContainText('sets only its width and has no viewBox');
+    await expect(page.locator(NOTICES)).not.toContainText('no width, height or viewBox');
+  });
+
+  test('notices are announced with the result', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.locator(FILE_INPUT).setInputFiles(fixture('external-font.svg'));
+    await expect(page.locator('#sr-live')).toHaveText(/Ready to download\. 1 notice above the preview: This SVG refers to files/);
+  });
+
+  test('a file error is linked to the file input, not to the code box', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.locator(FILE_INPUT).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([1]) });
+    const input = page.locator(FILE_INPUT);
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAccessibleDescription(/is not an SVG file/);
+    await page.getByRole('radio', { name: 'SVG code' }).check();
+    await expect(page.locator(CODE)).not.toHaveAttribute('aria-invalid', 'true');
+    // Loading a good file clears the error from the file input.
+    await page.getByRole('radio', { name: 'SVG file' }).check();
+    await input.setInputFiles(fixture('logo-sized.svg'));
+    await expect(page.locator(STATS)).toHaveText(/^PNG 64 × 32 px · /);
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAccessibleDescription('One .svg file. To paste markup instead, choose SVG code above.');
+  });
+
+  test('the preview surface starts light in both themes and can be switched', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tcw-theme', 'dark'));
+    await page.goto(PAGE);
+    const preview = page.locator('[data-field="preview"]');
+    await expect(preview).toHaveAttribute('data-surface', 'light');
+    const light = await preview.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(light).toBe('rgb(255, 253, 248)');
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await expect(preview).toHaveAttribute('data-surface', 'dark');
+  });
+});
+
 test.describe('Dropzone', () => {
   test('the file input is named by the label and described by the hint', async ({ page }) => {
     await page.goto(PAGE);

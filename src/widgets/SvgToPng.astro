@@ -112,8 +112,17 @@ const SCALES = [1, 2, 4, 8];
   </div>
 
   <div class="s2p-output">
-    <p class="label-mono s2p-output-label" id={`${slug}-preview-label`}>02 — Output (PNG preview)</p>
-    <div class="s2p-preview" data-field="preview">
+    <div class="s2p-output-head">
+      <p class="label-mono s2p-output-label" id={`${slug}-preview-label`}>02 — Output (PNG preview)</p>
+      <fieldset class="widget-options s2p-surface">
+        <legend class="widget-options-label label-mono">Preview surface</legend>
+        <label class="opt">
+          <input type="radio" name={`${slug}-surface`} value="light" data-option="surface" checked /> Light
+        </label>
+        <label class="opt"><input type="radio" name={`${slug}-surface`} value="dark" data-option="surface" /> Dark</label>
+      </fieldset>
+    </div>
+    <div class="s2p-preview" data-field="preview" data-surface="light">
       <img data-field="preview-img" alt="" hidden />
       <p class="s2p-empty" data-field="empty">The PNG preview appears here.</p>
     </div>
@@ -208,24 +217,45 @@ const SCALES = [1, 2, 4, 8];
   }
 
   .s2p-output-label {
-    margin: 0 0 var(--s-2);
+    margin: 0;
   }
 
-  /* Checkerboard so transparent areas of the PNG are visible. */
+  .s2p-output-head {
+    display: grid;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+  }
+
+  /*
+   * Checkerboard so transparent areas of the PNG are visible. The surfaces are
+   * fixed samples of the two site themes (spec §8 card and ink, as in the
+   * box-shadow preview), not the live theme: the preview starts light in both
+   * themes so a dark logo on a transparent background stays visible, and the
+   * Dark surface checks a light logo.
+   */
   .s2p-preview {
     display: grid;
     place-items: center;
     min-height: 10rem;
     padding: var(--s-4);
     border: var(--border);
-    background-color: var(--card);
     background-image:
-      linear-gradient(45deg, var(--ink-soft) 25%, transparent 25%, transparent 75%, var(--ink-soft) 75%),
-      linear-gradient(45deg, var(--ink-soft) 25%, transparent 25%, transparent 75%, var(--ink-soft) 75%);
+      linear-gradient(45deg, var(--s2p-check) 25%, transparent 25%, transparent 75%, var(--s2p-check) 75%),
+      linear-gradient(45deg, var(--s2p-check) 25%, transparent 25%, transparent 75%, var(--s2p-check) 75%);
     background-position:
       0 0,
       8px 8px;
     background-size: 16px 16px;
+  }
+
+  .s2p-preview[data-surface='light'] {
+    --s2p-check: rgba(27, 26, 23, 0.14);
+    background-color: #fffdf8;
+  }
+
+  .s2p-preview[data-surface='dark'] {
+    --s2p-check: rgba(237, 230, 216, 0.14);
+    background-color: #1f1c16;
   }
 
   .s2p-preview img {
