@@ -14,7 +14,8 @@
  * - Element ids are derived from `slug` (`${slug}-input`), and client scripts
  *   find elements inside their own root by `data-field`, never by global id.
  * - Option groups are `<fieldset class="widget-options">` + `<legend>`.
- * - Copy/Download buttons are wired with `bindOutputActions` (src/lib/client/ui.ts).
+ * - Copy/Download buttons are wired with `bindOutputActions` (src/lib/client/ui.ts);
+ *   a binary file (PNG, ICO, PDF) is downloaded with `bindBlobDownload`.
  *
  * Each widget task replaces its PendingWidget entry.
  */
@@ -25,6 +26,7 @@ import DataConvert from './DataConvert.astro';
 import PendingWidget from './PendingWidget.astro';
 import PxRem from './PxRem.astro';
 import Slugify from './Slugify.astro';
+import SvgToPng from './SvgToPng.astro';
 import TextTransform from './TextTransform.astro';
 import Uuid from './Uuid.astro';
 import VideoBitrate from './VideoBitrate.astro';
@@ -50,7 +52,7 @@ const WIDGETS = {
   'aspect-ratio': AspectRatio,
   'video-bitrate': VideoBitrate,
   'box-shadow': BoxShadow,
-  'svg-to-png': PendingWidget,
+  'svg-to-png': SvgToPng,
   ico: PendingWidget,
   'svg-to-pdf': PendingWidget,
   'png-to-webp': PendingWidget,

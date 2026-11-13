@@ -98,7 +98,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['aspect-ratio-calculator-16-9', 'aspect-ratio-calculator-4-3', 'px-to-rem-converter'],
+  related: ['aspect-ratio-calculator-16-9', 'aspect-ratio-calculator-4-3', 'px-to-rem-converter', 'svg-to-png'],
   updated: '2026-11-12',
 };
 

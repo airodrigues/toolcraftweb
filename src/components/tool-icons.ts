@@ -49,4 +49,7 @@ export const TOOL_ICONS: Record<string, string> = {
   // A card with a hard offset shadow behind it, and a dashed soft edge.
   'box-shadow-generator':
     '<rect x="3.6" y="3.6" width="12.8" height="12.8" rx=".6"/><path d="M16.4 7.4h3.8v12.8H7.4v-3.8"/><path d="M21.2 10.4v1.6M21.2 14.4v1.6M11.2 21.2h1.6M14.8 21.2h1.6"/>',
+  // A vector curve between two anchor points, landing on a pixel grid.
+  'svg-to-png':
+    '<path d="M4.4 15.6c1.8-5.8 5.6-9.2 10.8-9.8"/><rect x="3" y="15.4" width="2.6" height="2.6"/><rect x="14.8" y="4.4" width="2.6" height="2.6"/><rect x="12.6" y="12.6" width="8.2" height="8.2" rx=".4"/><path d="M15.3 12.6v8.2M18.1 12.6v8.2M12.6 15.3h8.2M12.6 18.1h8.2"/>',
 };

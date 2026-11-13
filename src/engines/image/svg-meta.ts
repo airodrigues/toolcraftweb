@@ -100,7 +100,7 @@ export function hasExternalRefs(svgText: string): boolean {
   return (
     /\b(?:xlink:)?href\s*=\s*["']\s*(?:https?:|\/\/)/i.test(svgText) ||
     /@import\b/i.test(svgText) ||
-    /url\(\s*["']?\s*(?:https?:|\/\/)/i.test(svgText)
+    /url\(["'\s]*(?:https?:|\/\/)/i.test(svgText)
   );
 }
 

@@ -101,7 +101,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['px-to-rem-converter', 'aspect-ratio-calculator', 'rem-to-px-converter'],
+  related: ['px-to-rem-converter', 'aspect-ratio-calculator', 'rem-to-px-converter', 'svg-to-png'],
   updated: '2026-11-13',
 };
 
