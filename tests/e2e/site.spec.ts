@@ -113,3 +113,16 @@ test.describe('legal pages', () => {
     expect(text).toContain('Permission is hereby granted, free of charge');
   });
 });
+
+test.describe('robots.txt', () => {
+  test('allows every crawler and points at the sitemap index', async ({ request }) => {
+    const res = await request.get('/robots.txt');
+    expect(res.status()).toBe(200);
+    expect((await res.text()).trim().split(/\r?\n/)).toEqual([
+      'User-agent: *',
+      'Allow: /',
+      '',
+      `Sitemap: ${SITE}/sitemap-index.xml`,
+    ]);
+  });
+});
