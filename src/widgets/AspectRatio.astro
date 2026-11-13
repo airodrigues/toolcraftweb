@@ -1,0 +1,213 @@
+---
+/**
+ * Aspect ratio calculator (spec §7): aspect-ratio-calculator and its 16:9 and
+ * 4:3 pages share this widget; `config.preset` sets the starting ratio. Ratio
+ * W:H, then width and height: edit one and the other is solved for the ratio.
+ * A preview box drawn to the ratio, and a "find the ratio of a size" box.
+ * State is shareable as `?w=&h=&ratio=`. Behaviour: ./aspect-ratio.client.ts.
+ */
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'aspect-ratio'>;
+
+const { engine, config, slug } = Astro.props;
+const START = {
+  '16:9': { w: 16, h: 9, width: 1920, height: 1080 },
+  '4:3': { w: 4, h: 3, width: 1024, height: 768 },
+} as const;
+const start = START[config.preset ?? '16:9'];
+
+const input = {
+  class: 'widget-input',
+  type: 'text',
+  inputmode: 'decimal',
+  autocomplete: 'off',
+  spellcheck: 'false',
+} as const;
+---
+
+<div class="widget ar" data-widget={engine} data-preset={config.preset}>
+  <div class="ar-grid">
+    <fieldset class="ar-group">
+      <legend class="label-mono ar-legend">01 — Ratio</legend>
+      <div class="ar-pair">
+        <div class="widget-field">
+          <label class="visually-hidden" for={`${slug}-ratio-w`}>Ratio width</label>
+          <input {...input} id={`${slug}-ratio-w`} data-field="ratio-w" value={start.w} />
+        </div>
+        <span class="ar-sep" aria-hidden="true">:</span>
+        <div class="widget-field">
+          <label class="visually-hidden" for={`${slug}-ratio-h`}>Ratio height</label>
+          <input {...input} id={`${slug}-ratio-h`} data-field="ratio-h" value={start.h} />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="ar-group">
+      <legend class="label-mono ar-legend">02 — Size in pixels</legend>
+      <div class="ar-pair">
+        <div class="widget-field">
+          <label class="label-mono" for={`${slug}-width`}>Width</label>
+          <input {...input} id={`${slug}-width`} data-field="width" value={start.width} />
+        </div>
+        <span class="ar-sep" aria-hidden="true">×</span>
+        <div class="widget-field">
+          <label class="label-mono" for={`${slug}-height`}>Height</label>
+          <input {...input} id={`${slug}-height`} data-field="height" value={start.height} />
+        </div>
+      </div>
+    </fieldset>
+  </div>
+  <p class="ar-hint">Edit the width or the height and the other is worked out for the ratio.</p>
+
+  <div class="ar-frame" aria-hidden="true">
+    <div class="ar-box" data-field="preview">
+      <span data-field="preview-label">{start.w}:{start.h}</span>
+    </div>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats aria-live="polite">
+      {start.width} × {start.height} px · ratio {start.w}:{start.h}
+    </p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy CSS</button>
+    </div>
+  </div>
+
+  <fieldset class="ar-group ar-reduce">
+    <legend class="label-mono ar-legend">03 — Find the ratio of a size</legend>
+    <div class="ar-pair">
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-reduce-w`}>Width</label>
+        <input {...input} id={`${slug}-reduce-w`} data-field="reduce-w" placeholder="1366" />
+      </div>
+      <span class="ar-sep" aria-hidden="true">×</span>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-reduce-h`}>Height</label>
+        <input {...input} id={`${slug}-reduce-h`} data-field="reduce-h" placeholder="768" />
+      </div>
+    </div>
+    <div class="ar-reduced">
+      <output data-field="reduced" for={`${slug}-reduce-w ${slug}-reduce-h`}>Enter a width and a height</output>
+      <button type="button" class="btn-ghost" data-action="use-ratio" hidden>Use this ratio</button>
+    </div>
+  </fieldset>
+</div>
+
+<style>
+  .ar-grid {
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  @media (min-width: 640px) {
+    .ar-grid {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      /* Line up the ratio inputs with the width and height inputs, which have labels above them. */
+      align-items: end;
+    }
+  }
+
+  .ar-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ar-legend {
+    margin: 0 0 var(--s-2);
+    padding: 0;
+    color: var(--muted);
+  }
+
+  .ar-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: var(--s-2);
+  }
+
+  .ar-sep {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .ar-hint {
+    margin: var(--s-2) 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* Preview: a 3:1 frame; the box fills its width (ratios wider than 3:1) or its
+     height. The client sets the ratio; the CSS default matches the preset. */
+  .ar-frame {
+    position: relative;
+    aspect-ratio: 3 / 1;
+    margin-top: var(--s-4);
+    background: var(--paper-sunk);
+    border: 1px dashed var(--ink-soft);
+  }
+
+  .ar-box {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    background: var(--card);
+    border: var(--border);
+    box-shadow: inset 0 -3px 0 var(--accent);
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .ar[data-preset='4:3'] .ar-box {
+    aspect-ratio: 4 / 3;
+  }
+
+  .ar-reduce {
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px dashed var(--ink-soft);
+  }
+
+  .ar-reduced {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+  }
+
+  .ar-reduced output {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ar-reduced button[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { mountAspectRatio } from './aspect-ratio.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="aspect-ratio"]')) {
+    mountAspectRatio(root);
+  }
+</script>

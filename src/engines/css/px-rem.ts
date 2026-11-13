@@ -78,3 +78,8 @@ export function convertBatch(text: string, direction: Direction, base: number): 
   }
   return rows;
 }
+
+/** Batch output text: one result per line; a line that failed becomes a CSS comment, so the text stays pasteable. */
+export function formatBatch(rows: BatchRow[]): string {
+  return rows.map((r) => r.output ?? `/* ${r.input}: ${r.error} */`).join('\n');
+}

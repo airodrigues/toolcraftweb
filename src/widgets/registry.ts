@@ -19,8 +19,10 @@
  * Each widget task replaces its PendingWidget entry.
  */
 import type { EngineConfig, EngineId } from '../data/schema';
+import AspectRatio from './AspectRatio.astro';
 import DataConvert from './DataConvert.astro';
 import PendingWidget from './PendingWidget.astro';
+import PxRem from './PxRem.astro';
 import Slugify from './Slugify.astro';
 import TextTransform from './TextTransform.astro';
 import Uuid from './Uuid.astro';
@@ -42,8 +44,8 @@ const WIDGETS = {
   'json-to-csv': DataConvert,
   'csv-to-json': DataConvert,
   'yaml-to-json': DataConvert,
-  'px-rem': PendingWidget,
-  'aspect-ratio': PendingWidget,
+  'px-rem': PxRem,
+  'aspect-ratio': AspectRatio,
   'video-bitrate': PendingWidget,
   'box-shadow': PendingWidget,
   'svg-to-png': PendingWidget,

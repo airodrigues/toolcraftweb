@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   convertBatch,
+  formatBatch,
   formatNumber,
   parseNumber,
   parseValue,
@@ -99,5 +100,13 @@ describe('convertBatch', () => {
 
   it('returns nothing for blank text', () => {
     expect(convertBatch(' \n\n', 'px-to-rem', 16)).toEqual([]);
+  });
+});
+
+describe('formatBatch', () => {
+  it('writes one result per line; a line that failed becomes a CSS comment', () => {
+    expect(formatBatch(convertBatch('12\n\nabc\n1.5rem', 'px-to-rem', 16))).toBe(
+      '0.75rem\n/* abc: Not a number */\n/* 1.5rem: Already in rem */',
+    );
   });
 });

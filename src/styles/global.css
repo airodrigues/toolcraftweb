@@ -570,6 +570,47 @@ a.card:active {
   gap: var(--s-2);
 }
 
+/* A labelled single-line input in a calculator widget:
+   <div class="widget-field"><label class="label-mono">…</label><input class="widget-input"></div> */
+.widget-field {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.widget-field > label {
+  color: var(--muted);
+}
+
+.widget-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  background: var(--card);
+  border: var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow var(--dur) var(--ease);
+}
+
+.widget-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.widget-input:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-offset);
+}
+
+.widget-input[aria-invalid='true'] {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
 /* ---------- Tool grids ---------- */
 .tool-grid {
   display: grid;

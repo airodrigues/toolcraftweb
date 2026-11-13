@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   COMMON_RATIOS,
+  describeRatio,
+  describeSize,
   nearestCommonRatio,
   parseRatio,
   reduceRatio,
@@ -76,5 +78,29 @@ describe('parseRatio', () => {
 
   it('returns null for anything else', () => {
     for (const s of ['', '16', '16:0', '0:9', 'a:b', '16:9:1', '-16:9']) expect(parseRatio(s), s).toBeNull();
+  });
+});
+
+describe('describeSize', () => {
+  it('states the size and the simplest ratio', () => {
+    expect(describeSize({ w: 16, h: 9 }, { width: 1280 })).toBe('1280 × 720 px · ratio 16:9');
+    expect(describeSize({ w: 8, h: 6 }, { height: 600 })).toBe('800 × 600 px · ratio 4:3');
+  });
+
+  it('says when the solved side was rounded', () => {
+    expect(describeSize({ w: 16, h: 9 }, { width: 1000 })).toBe(
+      '1000 × 563 px · ratio 16:9 · height rounded from 562.5',
+    );
+    expect(describeSize({ w: 16, h: 9 }, { height: 100 })).toBe(
+      '178 × 100 px · ratio 16:9 · width rounded from 177.7778',
+    );
+  });
+});
+
+describe('describeRatio', () => {
+  it('gives the simplest ratio, the decimal and the nearest common ratio', () => {
+    expect(describeRatio(1366, 768)).toBe('1366 × 768 = 683:384 (1.7786:1) ≈ 16:9');
+    expect(describeRatio(1920, 1080)).toBe('1920 × 1080 = 16:9 (1.7778:1)');
+    expect(describeRatio(1000, 700)).toBe('1000 × 700 = 10:7 (1.4286:1)');
   });
 });

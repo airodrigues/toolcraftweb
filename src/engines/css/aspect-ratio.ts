@@ -3,6 +3,7 @@
  * side for a ratio, and name the nearest common ratio. Pure functions, shared
  * by the three aspect-ratio pages.
  */
+import { formatNumber } from './px-rem';
 
 export type Ratio = { w: number; h: number };
 
@@ -82,4 +83,31 @@ export function parseRatio(input: string): Ratio | null {
   const w = Number(m[1]);
   const h = Number(m[2]);
   return w > 0 && h > 0 ? { w, h } : null;
+}
+
+const ratioLabel = (r: Ratio) => `${r.w}:${r.h}`;
+
+/**
+ * The status line for a solved size: "1000 × 563 px · ratio 16:9", plus
+ * "· height rounded from 562.5" when the solved side is not a whole pixel.
+ */
+export function describeSize(ratio: Ratio, known: { width: number } | { height: number }): string {
+  const size = solveDimensions(ratio, known);
+  const simple = reduceRatio(ratio.w, ratio.h);
+  let text = `${formatNumber(size.width)} × ${formatNumber(size.height)} px · ratio ${ratioLabel(simple)}`;
+  const [side, exact, solved] =
+    'width' in known
+      ? (['height', (known.width * ratio.h) / ratio.w, size.height] as const)
+      : (['width', (known.height * ratio.w) / ratio.h, size.width] as const);
+  if (exact !== solved) text += ` · ${side} rounded from ${formatNumber(exact)}`;
+  return text;
+}
+
+/** "1366 × 768 = 683:384 (1.7786:1) ≈ 16:9": simplest ratio, decimal, and the nearest common ratio when it differs. */
+export function describeRatio(w: number, h: number): string {
+  const simple = ratioLabel(reduceRatio(w, h));
+  const common = nearestCommonRatio(w, h);
+  let text = `${formatNumber(w)} × ${formatNumber(h)} = ${simple} (${formatNumber(w / h)}:1)`;
+  if (common && common !== simple) text += ` ≈ ${common}`;
+  return text;
 }

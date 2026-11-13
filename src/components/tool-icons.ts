@@ -28,4 +28,19 @@ export const TOOL_ICONS: Record<string, string> = {
   // A tag with a dashed ID strip and a fingerprint-like hole.
   'uuid-v4-generator':
     '<path d="M3.9 6.2c0-1.2.9-2.1 2.1-2.1h7.3l6.8 6.9c.8.8.8 2.1 0 2.9l-6.4 6.4c-.8.8-2.1.8-2.9 0L3.9 13.4z"/><circle cx="8.3" cy="8.5" r="1.4"/><path d="M8.6 13.4l1.4 1.4M11.4 10.6l1.4 1.4M14.2 7.8l.8.8"/>',
+  // A ruler edge with "px" ticks turning into a larger "rem" step.
+  'px-to-rem-converter':
+    '<path d="M3.6 16.4h16.8"/><path d="M5.2 16.4v-2.2M7.4 16.4v-1.4M9.6 16.4v-2.2M11.8 16.4v-1.4"/><path d="M14.4 16.4V9.8M20.2 16.4V9.8"/><path d="M14.4 7.2c1.8-1.6 4-1.6 5.8 0"/><path d="m18.6 5.6 1.6 1.6-1.8 1.2"/>',
+  // The same ruler, read the other way: a large step split into small ticks.
+  'rem-to-px-converter':
+    '<path d="M3.6 16.4h16.8"/><path d="M12.2 16.4v-2.2M14.4 16.4v-1.4M16.6 16.4v-2.2M18.8 16.4v-1.4"/><path d="M3.8 16.4V9.8M9.6 16.4V9.8"/><path d="M9.6 7.2c-1.8-1.6-4-1.6-5.8 0"/><path d="m5.4 5.6-1.6 1.6 1.8 1.2"/>',
+  // A frame with a diagonal and a corner bracket: width against height.
+  'aspect-ratio-calculator':
+    '<rect x="3.6" y="6.2" width="16.8" height="11.6" rx=".6"/><path d="M4.4 17.1 19.6 6.9"/><path d="M15.4 9.4h2.6v2.6"/>',
+  // A wide 16:9 screen on a small stand.
+  'aspect-ratio-calculator-16-9':
+    '<rect x="2.8" y="5.2" width="18.4" height="10.4" rx=".6"/><path d="M9.6 19.2h4.8M12 15.6v3.6"/><path d="M6 12.4V8.4h3.2"/>',
+  // A squarer 4:3 frame, like an old monitor or a slide.
+  'aspect-ratio-calculator-4-3':
+    '<rect x="4.2" y="4.4" width="15.6" height="11.8" rx="1"/><path d="M8.8 19.6h6.4M12 16.2v3.4"/><path d="M7.4 13V8.2h3.4"/>',
 };
