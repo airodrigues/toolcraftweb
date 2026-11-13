@@ -210,13 +210,32 @@ export function mountDataConvert(root: HTMLElement): void {
   let announceNext = false;
   let run = 0;
 
-  const showError = (message: string) => {
+  /**
+   * Show the error next to the field it is about (aria-invalid + described by
+   * it), as the other widgets do. It is not an alert: mid-edit input is
+   * invalid on most typing pauses, so it is announced only after a paste, a
+   * file, the sample or an option change.
+   */
+  const showError = (message: string, field: 'input' | 'file') => {
     errorBox.hidden = false;
     errorBox.textContent = message;
+    for (const el of [input, fileInput]) {
+      if (el === (field === 'input' ? input : fileInput)) {
+        el.setAttribute('aria-invalid', 'true');
+        el.setAttribute('aria-describedby', errorBox.id);
+      } else {
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+      }
+    }
   };
   const clearError = () => {
     errorBox.hidden = true;
     errorBox.textContent = '';
+    for (const el of [input, fileInput]) {
+      el.removeAttribute('aria-invalid');
+      el.removeAttribute('aria-describedby');
+    }
   };
   const hidePreview = () => {
     if (preview) preview.hidden = true;
@@ -241,7 +260,7 @@ export function mountDataConvert(root: HTMLElement): void {
     } catch {
       converted = {
         ok: false,
-        error: { message: 'The converter could not be loaded. Check your connection and try again.' },
+        error: { message: 'The converter could not be loaded. Reload the page and try again.' },
       };
     }
     if (id !== run) return; // a newer input or option change superseded this run
@@ -250,8 +269,10 @@ export function mountDataConvert(root: HTMLElement): void {
       result = '';
       output.value = '';
       hidePreview();
-      showError(errorText(converted.error));
+      const message = errorText(converted.error);
+      showError(message, 'input');
       stats.textContent = fileNotice || 'Fix the input to see the output';
+      if (announceNext) announce(message);
     } else {
       clearError();
       result = converted.value.text;
@@ -273,16 +294,31 @@ export function mountDataConvert(root: HTMLElement): void {
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const now = () => {
+  /** The conversion in flight, if any (the latest one; older runs are superseded). */
+  let inflight: Promise<void> | undefined;
+  const start = () => {
     clearTimeout(timer);
-    void update();
+    timer = undefined;
+    const p = update();
+    inflight = p;
+    void p.finally(() => {
+      if (inflight === p) inflight = undefined;
+    });
+  };
+  const now = start;
+
+  /** The output for the input as it is now: runs a pending debounced update and waits for it. */
+  const settledResult = async (): Promise<string> => {
+    if (timer !== undefined) start();
+    while (inflight) await inflight;
+    return result;
   };
 
   input.addEventListener('input', () => {
     fileNotice = '';
     fileText = undefined;
     clearTimeout(timer);
-    timer = setTimeout(() => void update(), DEBOUNCE_MS);
+    timer = setTimeout(start, DEBOUNCE_MS);
   });
   input.addEventListener('paste', () => {
     announceNext = true;
@@ -306,9 +342,9 @@ export function mountDataConvert(root: HTMLElement): void {
     const extension = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : '';
     const accepted = INPUT_EXTS[kind];
     if (!accepted.includes(extension) && !file.type.startsWith('text/')) {
-      showError(
-        `"${file.name}" is not a supported file. Open a ${accepted.map((e) => `.${e}`).join(', ')} file or paste the text.`,
-      );
+      const message = `"${file.name}" is not a supported file. Open a ${accepted.map((e) => `.${e}`).join(', ')} file or paste the text.`;
+      showError(message, 'file');
+      announce(message);
       return;
     }
     fileNotice =
@@ -320,7 +356,8 @@ export function mountDataConvert(root: HTMLElement): void {
       fileText = await file.text();
       input.value = fileText;
     } catch {
-      showError(`"${file.name}" could not be read.`);
+      showError(`"${file.name}" could not be read.`, 'file');
+      announce(`"${file.name}" could not be read.`);
       return;
     }
     baseName = dot > 0 ? file.name.slice(0, dot) : file.name || 'data';
@@ -369,7 +406,8 @@ export function mountDataConvert(root: HTMLElement): void {
   });
 
   bindOutputActions(root, {
-    getText: () => result,
+    // Copy/Download right after typing must not return the previous result.
+    getText: () => (timer === undefined && !inflight ? result : settledResult()),
     filename: () => `${baseName}.${ext}`,
     mime: MIME[ext],
     output,

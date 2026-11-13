@@ -82,6 +82,16 @@ describe('csvToJson', () => {
     }
   });
 
+  it('keeps a column named __proto__ (renamed __proto___1, like a duplicate) instead of dropping it', () => {
+    const r = csvToJson('__proto__,b\nx,1', { header: true, inferTypes: true });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.data).toEqual([{ __proto___1: 'x', b: 1 }]);
+    expect(Object.getPrototypeOf(r.value.data[0])).toBe(Object.prototype);
+    const raw = csvToJson('__proto__\nx', { header: true, inferTypes: false });
+    expect(raw.ok && JSON.stringify(raw.value.data)).toBe('[{"__proto___1":"x"}]');
+  });
+
   it('reports an unclosed quote with a line number', () => {
     const r = csvToJson('a,b\n1,"open\n2,3', { header: true, inferTypes: false });
     expect(r.ok).toBe(false);

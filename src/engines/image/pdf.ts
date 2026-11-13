@@ -57,11 +57,13 @@ export type PdfOptions = {
 
 /** The libraries, imported once and shared by every conversion. */
 let libraries: Promise<[typeof import('jspdf'), typeof import('svg2pdf.js')]> | null = null;
+const LOAD_FAILED = 'The PDF converter could not be loaded. Reload the page and try again.';
 const loadLibraries = () => {
-  libraries ??= Promise.all([import('jspdf'), import('svg2pdf.js')]);
-  // A failed load (offline) may be retried on the next conversion.
-  libraries.catch(() => {
+  libraries ??= Promise.all([import('jspdf'), import('svg2pdf.js')]).catch(() => {
+    // Not cached, but a retry rarely helps: after a redeploy the old chunks are
+    // gone and browsers cache a failed import(), so the message asks for a reload.
     libraries = null;
+    throw new Error(LOAD_FAILED);
   });
   return libraries;
 };

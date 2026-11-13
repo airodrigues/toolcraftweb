@@ -1181,6 +1181,13 @@ test.describe('SVG to PDF', () => {
     await expect(page.locator('#toast')).toContainText('Nothing to download yet');
   });
 
+  test('a PDF engine that cannot load (e.g. after a redeploy) asks for a reload', async ({ page }) => {
+    await page.route(PDF_LIBS, (route) => route.abort());
+    await page.goto(PDF_PAGE);
+    await useCode(page, '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"></svg>');
+    await expect(page.locator(ERROR)).toHaveText('The PDF converter could not be loaded. Reload the page and try again.');
+  });
+
   test('pasting SVG markup with focus on a radio converts it', async ({ page }) => {
     await page.goto(PDF_PAGE);
     await page.getByRole('radio', { name: 'A4' }).focus();

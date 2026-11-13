@@ -59,9 +59,19 @@ export function mountTextTransform(root: HTMLElement): void {
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Run a pending debounced update now, so Copy/Download never see the previous output. */
+  const flush = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    update();
+  };
   input.addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(update, DEBOUNCE_MS);
+    timer = setTimeout(() => {
+      timer = undefined;
+      update();
+    }, DEBOUNCE_MS);
   });
   input.addEventListener('paste', () => {
     announceNext = true;
@@ -69,8 +79,9 @@ export function mountTextTransform(root: HTMLElement): void {
   root.querySelector('.tt-options')?.addEventListener('change', () => {
     announceNext = true;
     clearTimeout(timer);
+    timer = undefined;
     update();
   });
 
-  bindOutputActions(root, { getText: () => output.value, filename: FILENAMES[kind], output });
+  bindOutputActions(root, { getText: () => (flush(), output.value), filename: FILENAMES[kind], output });
 }

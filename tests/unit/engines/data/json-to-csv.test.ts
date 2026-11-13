@@ -86,6 +86,16 @@ describe('jsonToCsv', () => {
     expect(r.headers).toEqual(['a', 'b']);
     expect(r.rows).toEqual([['', '1']]);
   });
+
+  it('quotes an empty cell when there is only one column, so a blank row is not lost', () => {
+    // An unquoted empty one-column row is a blank line, which CSV readers skip
+    // (and a trailing one is collapsed by the download's final-newline rule).
+    expect(value(jsonToCsv('[{"a":1},{"a":null}]', { delimiter: ',' })).csv).toBe('a\r\n1\r\n""');
+    expect(value(jsonToCsv('[{"a":""},{"a":"x"}]', { delimiter: ',' })).csv).toBe('a\r\n""\r\nx');
+    expect(value(jsonToCsv('[{"":1}]', { delimiter: ',' })).csv).toBe('""\r\n1');
+    // With two or more columns the delimiters keep the row, so empty cells stay bare.
+    expect(value(jsonToCsv('[{"a":1,"b":null}]', { delimiter: ',' })).csv).toBe('a,b\r\n1,');
+  });
 });
 
 describe('jsonErrorPosition', () => {

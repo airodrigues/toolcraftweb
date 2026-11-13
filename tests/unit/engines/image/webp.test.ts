@@ -173,8 +173,9 @@ describe('encodeWebp', () => {
     stubToBlob(safariLike);
     stubContext();
     jsquash.init.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    // After a redeploy the old chunk is gone and the browser caches the failed import: only a reload helps.
     await expect(encodeWebp(canvas(), 0.8)).rejects.toThrow(
-      'The built-in WebP encoder could not be loaded.',
+      'The built-in WebP encoder could not be loaded. Reload the page and try again',
     );
     expect(jsquash.encode).not.toHaveBeenCalled();
     // A later attempt loads it again rather than reusing the failure.

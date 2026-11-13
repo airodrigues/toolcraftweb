@@ -36,7 +36,7 @@ const tool: ToolDefinition = {
         body: 'Converting a database or CRM export to JSON shows exactly what each row holds, including empty cells and values that span several lines, before you feed it to another system.',
       },
     ],
-    details: `**Header row.** With First row is the header on, each row becomes an object keyed by the column names. Duplicate column names are renamed so no value is lost: a second \`name\` column becomes \`name_1\`. With it off, each row becomes an array of values.
+    details: `**Header row.** With First row is the header on, each row becomes an object keyed by the column names. Duplicate column names are renamed so no value is lost: a second \`name\` column becomes \`name_1\` (and a column named \`__proto__\` becomes \`__proto___1\`). With it off, each row becomes an array of values.
 
 **Uneven rows.** A row with fewer cells than the header simply lacks the missing keys. A row with more cells keeps the extra values in an array under the key \`__parsed_extra\`.
 

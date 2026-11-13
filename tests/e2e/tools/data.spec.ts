@@ -27,17 +27,52 @@ test.describe('data tools', () => {
     expect(await download(page, 'Download .csv')).toEqual({ name: 'data.csv', body: 'a\r\n1\r\n' });
   });
 
-  test('json to csv: invalid JSON shows an alert with the line', async ({ page }) => {
+  test('json to csv: invalid JSON shows an error with the line, linked to the input', async ({ page }) => {
     await page.goto('/json-to-csv/');
     await page.locator(IN).fill('{bad');
-    const alert = page.getByRole('alert').filter({ hasText: 'Line' });
-    await expect(alert).toContainText('Line 1, column 2');
+    await expect(page.locator(ALERT)).toContainText('Line 1, column 2');
     await expect(page.locator(OUT)).toHaveValue('');
     await expect(page.locator('[data-field="preview"]')).toBeHidden();
+    // Linked like every other widget's errors, and not an assertive alert that
+    // interrupts a screen reader on every typing pause.
+    await expect(page.locator(ALERT)).not.toHaveAttribute('role', 'alert');
+    await expect(page.locator(IN)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(IN)).toHaveAttribute('aria-describedby', 'json-to-csv-error');
+    await expect(page.locator('#json-to-csv-error')).toBeVisible();
+    await expect(page.locator('#sr-live')).toHaveText('');
 
-    // Fixing the input clears the alert.
+    // Fixing the input clears the error and the link.
     await page.locator(IN).fill('{"a": 1}');
     await expect(page.locator(ALERT)).toBeHidden();
+    await expect(page.locator(IN)).not.toHaveAttribute('aria-invalid', /.*/);
+    await expect(page.locator(IN)).not.toHaveAttribute('aria-describedby', /.*/);
+  });
+
+  test('json to csv: an error caused by a paste is announced politely', async ({ page }) => {
+    await page.goto('/json-to-csv/');
+    await page.evaluate(() => {
+      const ta = document.querySelector<HTMLTextAreaElement>('[data-field="input"]')!;
+      ta.dispatchEvent(new Event('paste', { bubbles: true }));
+      ta.value = '{bad';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#sr-live')).toContainText('Line 1, column 2');
+  });
+
+  test('json to csv: Download right after typing saves the new output, not the old one', async ({ page }) => {
+    await page.clock.install(); // the 250 ms debounce never fires on its own
+    await page.goto('/json-to-csv/');
+    await page.getByRole('button', { name: 'Load sample' }).click();
+    await expect(page.locator('[data-stats]')).toHaveText('3 rows · 7 columns');
+    await page.locator(IN).fill('[{"a":1}]');
+    expect(await download(page, 'Download .csv')).toEqual({ name: 'data.csv', body: 'a\r\n1\r\n' });
+  });
+
+  test('a converter that cannot load (e.g. after a redeploy) asks for a reload', async ({ page }) => {
+    await page.route(/\/_astro\/csv-to-json\.[\w-]+\.js$/, (route) => route.abort());
+    await page.goto('/csv-to-json/');
+    await page.locator(IN).fill('a,b\n1,2');
+    await expect(page.locator(ALERT)).toHaveText('The converter could not be loaded. Reload the page and try again.');
   });
 
   test('json to csv: delimiter option and sample', async ({ page }) => {
@@ -82,7 +117,10 @@ test.describe('data tools', () => {
   test('csv to json: unsupported file type is explained', async ({ page }) => {
     await page.goto('/csv-to-json/');
     await page.locator(FILE).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([137, 80]) });
-    await expect(page.getByRole('alert')).toContainText('"photo.png" is not a supported file');
+    await expect(page.locator(ALERT)).toContainText('"photo.png" is not a supported file');
+    await expect(page.locator(FILE)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(FILE)).toHaveAttribute('aria-describedby', 'csv-to-json-error');
+    await expect(page.locator('#sr-live')).toContainText('"photo.png" is not a supported file');
   });
 
   test('csv to json: options change the output', async ({ page }) => {
@@ -113,7 +151,7 @@ test.describe('data tools', () => {
   test('yaml to json: a syntax error names the line', async ({ page }) => {
     await page.goto('/yaml-to-json/');
     await page.locator(IN).fill('a: 1\nb: 2\n  c: 3');
-    await expect(page.getByRole('alert').filter({ hasText: 'Line' })).toContainText('Line 3');
+    await expect(page.locator(ALERT)).toContainText('Line 3');
     await page.locator(IN).fill('a: 1');
     await expect(page.locator('[data-stats]')).toHaveText('1 document → JSON');
     await expect(page.locator(OUT)).toHaveValue('{\n  "a": 1\n}');

@@ -44,11 +44,15 @@ export function resetWebpSupport(): void {
 }
 
 const LOAD_FAILED =
-  'The built-in WebP encoder could not be loaded. Check your connection and try again, or use a recent version of Chrome, Edge or Firefox.';
+  'The built-in WebP encoder could not be loaded. Reload the page and try again, or use a recent version of Chrome, Edge or Firefox.';
 const ENCODE_FAILED =
   'The built-in WebP encoder could not encode this image. It may be too large for this device: try a smaller image.';
 
-/** Load jSquash and its WebAssembly once. A failed load is not cached, so a later file can try again. */
+/**
+ * Load jSquash and its WebAssembly once. A failed load is not cached, but a
+ * retry rarely helps: after a redeploy the old chunk is gone and browsers
+ * cache a failed import(), so the message asks for a reload.
+ */
 function loadEncoder(): Promise<JsquashEncode> {
   encoder ??= (async () => {
     const mod = await import('@jsquash/webp/encode');

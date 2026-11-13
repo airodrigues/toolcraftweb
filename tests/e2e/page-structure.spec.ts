@@ -252,3 +252,33 @@ for (const theme of ['light', 'dark'] as const) {
     });
   }
 }
+
+/**
+ * Spec §13: a per-page bundle budget, checked in CI. Counts every script the
+ * page loads on its own (no interaction), uncompressed. Today the heaviest
+ * page loads about 22 KB; the lazy libraries (Papa Parse, js-yaml, jsPDF,
+ * svg2pdf.js, the jSquash WebP encoder) are each far larger, so loading any of
+ * them eagerly breaks the budget, and they are also named below.
+ */
+const SCRIPT_BUDGET_BYTES = 50 * 1024;
+const LAZY_ONLY = /\/_astro\/(?:csv-to-json|yaml-to-json|json-to-csv|jspdf|svg2pdf|encode|webp_enc)[.\w-]*\.(?:js|wasm)$/;
+
+test('every page stays within the script budget and loads no heavy library up front', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const path of ['/does-not-exist/', ...SITE_PATHS, ...HUB_PATHS, ...TOOL_PATHS]) {
+    const scripts: { url: string; bytes: number }[] = [];
+    const listener = async (res: import('@playwright/test').Response) => {
+      if (res.request().resourceType() !== 'script') return;
+      scripts.push({ url: res.url(), bytes: (await res.body().catch(() => Buffer.alloc(0))).length });
+    };
+    page.on('response', listener);
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    page.off('response', listener);
+    const total = scripts.reduce((sum, s) => sum + s.bytes, 0);
+    expect(total, `${path} loads ${total} bytes of script: ${scripts.map((s) => s.url).join(', ')}`).toBeLessThanOrEqual(
+      SCRIPT_BUDGET_BYTES,
+    );
+    expect(scripts.map((s) => s.url).filter((u) => LAZY_ONLY.test(u)), path).toEqual([]);
+  }
+});

@@ -98,6 +98,10 @@ export function csvToJson(text: string, opts: CsvToJsonOptions): EngineResult<Cs
     skipEmptyLines: 'greedy',
     delimiter: opts.delimiter ?? '', // '' = auto-detect, among the four the widget offers
     delimitersToGuess: [',', ';', '\t', '|'],
+    // Papa Parse builds each row with `row[header] = value`; for `__proto__`
+    // that sets the row's prototype and the column is lost. Rename it the
+    // way a duplicate is renamed (`name` → `name_1`) so no value is dropped.
+    transformHeader: (h: string) => (h === '__proto__' ? '__proto___1' : h),
   });
   const delimiter = result.meta.delimiter;
 

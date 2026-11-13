@@ -107,7 +107,7 @@ const ext = mode.to.toLowerCase();
     <CodeArea id={`${slug}-output`} field="output" label={`02 — Output (${mode.to})`} readonly rows={10} />
   </div>
 
-  <div class="dc-error" role="alert" data-field="error" hidden></div>
+  <div class="dc-error" id={`${slug}-error`} data-field="error" hidden></div>
 
   <div class="dc-options">
     {

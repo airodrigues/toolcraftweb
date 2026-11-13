@@ -32,6 +32,24 @@ test.describe('text tools', () => {
     await expect(page.locator(OUT)).toHaveValue('    abc123def456ghi');
   });
 
+  test('Copy and Download right after typing use the new output, not the old one', async ({ page, context, browserName }) => {
+    await page.clock.install(); // the 150 ms debounce never fires on its own
+    await page.goto('/remove-line-breaks-online/');
+    await page.locator(IN).fill('a\nb');
+    expect((await download(page, 'Download .txt')).body).toBe('a b\n');
+
+    await page.goto('/slugify-text-online/');
+    await page.locator(IN).fill('Hello World');
+    expect((await download(page, 'Download .txt')).body).toBe('hello-world\n');
+    if (browserName === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.locator(IN).fill('Second Try');
+      await page.getByRole('button', { name: 'Copy' }).click();
+      await expect(page.locator('#toast')).toHaveText('Copied');
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('second-try');
+    }
+  });
+
   test('remove line breaks: download is named and ends with one newline', async ({ page }) => {
     await page.goto('/remove-line-breaks-online/');
     await page.locator(IN).fill('a\nb');

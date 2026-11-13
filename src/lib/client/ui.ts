@@ -155,8 +155,13 @@ export function bindBlobDownload(root: ParentNode, opts: BlobDownload): void {
 }
 
 export type OutputActions = {
-  /** Current output text; blank text gets a "Nothing to … yet" toast. */
-  getText: () => string;
+  /**
+   * Current output text; blank text gets a "Nothing to … yet" toast. A widget
+   * whose output is still being computed (an async conversion just after
+   * typing) returns a promise; return a plain string otherwise, so the copy
+   * runs inside the click, where every browser allows clipboard writes.
+   */
+  getText: () => string | Promise<string>;
   /** Download file name, fixed or computed at click time. */
   filename: string | (() => string);
   /** Download MIME type. Default `text/plain;charset=utf-8`. */
@@ -176,7 +181,8 @@ export function bindOutputActions(root: ParentNode, opts: OutputActions): void {
   const blank = (text: string) => text.trim() === '';
 
   root.querySelector('[data-action="copy"]')?.addEventListener('click', async () => {
-    const text = opts.getText();
+    const pending = opts.getText();
+    const text = typeof pending === 'string' ? pending : await pending;
     if (blank(text)) return toast('Nothing to copy yet');
     if (await copyText(text)) return toast('Copied');
     if (opts.output) {
@@ -188,8 +194,9 @@ export function bindOutputActions(root: ParentNode, opts: OutputActions): void {
     }
   });
 
-  root.querySelector('[data-action="download"]')?.addEventListener('click', () => {
-    const text = opts.getText();
+  root.querySelector('[data-action="download"]')?.addEventListener('click', async () => {
+    const pending = opts.getText();
+    const text = typeof pending === 'string' ? pending : await pending;
     if (blank(text)) return toast('Nothing to download yet');
     const name = typeof opts.filename === 'function' ? opts.filename() : opts.filename;
     const body = opts.finalNewline === false ? text : withFinalNewline(text);

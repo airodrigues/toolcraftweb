@@ -242,7 +242,11 @@ export function jsonToCsv(text: string, opts: JsonToCsvOptions): EngineResult<Js
   const headers = [...headerSet];
   const rows = flat.map((row) => headers.map((h) => row.get(h) ?? ''));
 
-  const line = (cells: string[]) => cells.map((c) => quote(c, opts.delimiter)).join(opts.delimiter);
+  // With a single column, an empty cell would be a blank line, which CSV
+  // readers skip (and a trailing one is collapsed by the download's
+  // final-newline rule), so it is written as "" to keep the row.
+  const line = (cells: string[]) =>
+    cells.length === 1 && cells[0] === '' ? '""' : cells.map((c) => quote(c, opts.delimiter)).join(opts.delimiter);
   const csv = [headers, ...rows].map(line).join('\r\n');
   return ok({ csv, headers, rows });
 }

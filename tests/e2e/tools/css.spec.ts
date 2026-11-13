@@ -28,6 +28,16 @@ test.describe('px / rem converters', () => {
     await expect(page.locator(FORMULA)).toHaveText('24px ÷ 16px = 1.5rem');
   });
 
+  test('the value field keeps the minus key on touch keyboards (negative values are allowed)', async ({ page }) => {
+    for (const path of ['/px-to-rem-converter/', '/rem-to-px-converter/']) {
+      await page.goto(path);
+      // inputmode="decimal" gives iOS a keypad with no minus sign.
+      await expect(page.locator(VALUE), path).not.toHaveAttribute('inputmode', /.*/);
+      await page.locator(VALUE).fill('-8');
+      await expect(page.locator(RESULT), path).toHaveText(path.startsWith('/px') ? '-0.5rem' : '-128px');
+    }
+  });
+
   test('px to rem: ?base=10 sets the root font size', async ({ page }) => {
     await page.goto('/px-to-rem-converter/?base=10');
     await expect(page.locator(BASE)).toHaveValue('10');

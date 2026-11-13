@@ -228,6 +228,23 @@ describe('bindOutputActions', () => {
     expect(blobs[0]!.type).toBe('text/plain;charset=utf-8');
     expect(document.getElementById('sr-live')!.textContent).toBe('Downloading computed.txt');
   });
+
+  it('waits for an output that is still being computed (a promise from getText)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { blobs, names } = captureDownloads();
+    document.body.innerHTML = `
+      <div id="root"><button data-action="copy">Copy</button><button data-action="download">Download</button></div>`;
+    const root = document.getElementById('root')!;
+    bindOutputActions(root, { getText: () => Promise.resolve('fresh'), filename: 'f.txt' });
+    root.querySelector<HTMLButtonElement>('[data-action="copy"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(writeText).toHaveBeenCalledWith('fresh');
+    root.querySelector<HTMLButtonElement>('[data-action="download"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(names).toEqual(['f.txt']);
+    expect(await blobs[0]!.text()).toBe('fresh\n');
+  });
 });
 
 describe('bindBlobDownload', () => {
