@@ -289,6 +289,10 @@ test.describe('box-shadow generator', () => {
 
   test('each slider has a labelled number input; they stay in step', async ({ page }) => {
     await page.goto(PAGE);
+    // Signed fields keep the minus key on touch keyboards: no inputmode="numeric" there.
+    for (const name of ['Horizontal offset (px)', 'Vertical offset (px)', 'Spread (px)']) {
+      await expect(page.getByRole('spinbutton', { name }), name).not.toHaveAttribute('inputmode', /.*/);
+    }
     await page.getByRole('spinbutton', { name: 'Horizontal offset (px)' }).fill('10');
     await expect(page.getByRole('slider', { name: 'Horizontal offset (px)' })).toHaveValue('10');
     await expect(page.locator(CSS)).toHaveText('box-shadow: 10px 8px 24px -4px rgba(0, 0, 0, 0.12);');

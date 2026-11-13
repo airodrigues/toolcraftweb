@@ -6,7 +6,8 @@
  * preview on a light or dark surface, presets, and the CSS with Copy.
  * State is shareable as `?s=` (src/engines/css/box-shadow.ts encodes it).
  * The server renders the default preset so the page does not shift when the
- * client takes over. Behaviour: ./box-shadow.client.ts.
+ * client takes over. Signed inputs (offsets, spread) have no inputmode:
+ * iOS's numeric keypad has no minus key. Behaviour: ./box-shadow.client.ts.
  */
 import {
   DEFAULT_PRESET,
@@ -110,7 +111,7 @@ const lengths: { field: LengthField; label: string }[] = [
               <input
                 class="widget-input bs-num"
                 type="number"
-                inputmode="numeric"
+                inputmode={LIMITS[field].min < 0 ? undefined : 'numeric'}
                 id={`${slug}-${field}`}
                 min={LIMITS[field].min}
                 max={LIMITS[field].max}

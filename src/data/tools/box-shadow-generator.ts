@@ -97,7 +97,7 @@ const tool: ToolDefinition = {
       },
       {
         q: 'What is the difference between box-shadow and filter: drop-shadow()?',
-        a: 'box-shadow follows the element’s box and its border-radius, and supports spread, inset and several layers. drop-shadow() follows the visible shape, including the transparent areas of an image or an SVG, but has no spread and no inset. Use drop-shadow() for icons and cut-out images, and box-shadow for boxes.',
+        a: 'box-shadow follows the element’s box and its border-radius, and supports spread, inset and several layers. drop-shadow() follows the shape of what is actually drawn: the visible pixels of an image or an SVG cast the shadow, and fully transparent areas cast none. It has no spread and no inset. Use drop-shadow() for icons and cut-out images, and box-shadow for boxes.',
       },
     ],
   },

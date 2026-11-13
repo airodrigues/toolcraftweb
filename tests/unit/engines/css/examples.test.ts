@@ -248,5 +248,8 @@ describe('box-shadow page', () => {
     expect(copy).toContain('0px 8px 24px -4px rgba(0, 0, 0, 0.12)');
     expect(PRESETS.find((p) => p.name === 'Layered')!.layers).toHaveLength(5);
     expect(copy).toContain('stacks five faint shadows');
+    // drop-shadow() follows the drawn shape; transparent areas cast no shadow.
+    expect(copy).not.toContain('including the transparent areas');
+    expect(copy).toContain('transparent areas cast none');
   });
 });
