@@ -30,8 +30,8 @@ Work happens on branch `feat/v1-launch`. Do not commit to `main`; merging to `ma
 | Tasks | State |
 |---|---|
 | 1–5: scaffold, design system, catalog schema, page templates and SEO, text tools | Done |
-| Interim review of Tasks 1–5 | Fixes in progress (see ledger and `interim-review.md` beside it) |
-| 6: data tools (JSON→CSV, CSV→JSON, YAML→JSON) | In progress: unit tests and fixture written, engines not yet |
+| Interim review of Tasks 1–5 | Done (see ledger and `interim-review.md` beside it) |
+| 6: data tools (JSON→CSV, CSV→JSON, YAML→JSON) | Done, pending review |
 | 7–9: CSS calculators, video bitrate, box-shadow | Not started |
 | 10–13: SVG→PNG, ICO, WebP, SVG→PDF | Not started |
 | 14: home, legal pages, 404, OG images | Not started |
@@ -62,7 +62,7 @@ src/data/tools/<slug>.ts  one file per tool: copy, SEO fields, engine + engineCo
 src/data/index.ts         loads and cross-validates the catalog (the build fails on errors)
 src/data/clusters.ts      the 3 clusters (hub pages)
 src/engines/**            pure logic, no DOM; returns EngineResult (src/engines/result.ts)
-src/widgets/<W>.astro     widget markup; root has data-widget="<engineId>" and data-config
+src/widgets/<W>.astro     widget markup; root has data-widget="<engineId>" plus explicit data-* settings
 src/widgets/<w>.client.ts binds the DOM to an engine; loaded only on pages that use it
 src/widgets/registry.ts   EngineId → widget component
 src/lib/client/ui.ts      shared copy / download / toast / announce helpers
@@ -76,7 +76,7 @@ tests/unit/**  tests/e2e/**  tests/fixtures/**
 ### Adding a tool
 
 1. Write failing unit tests for the engine in `tests/unit/engines/...`, then the engine in `src/engines/...`. Engines are pure and return `ok(...)` or `fail(...)`.
-2. Add the widget pair (`.astro` + `.client.ts`) and replace the `PendingWidget` entry in `src/widgets/registry.ts`. Client scripts read settings from `data-config`; never import from `src/data` in client code (it would bundle Zod).
+2. Add the widget pair (`.astro` + `.client.ts`) and replace the `PendingWidget` entry in `src/widgets/registry.ts`, following the convention in its header comment: the widget takes its mode from the `engine` prop; anything the client needs is an explicit `data-*` attribute on the root (there is no generic `data-config`); element ids derive from `slug`; client scripts find elements inside their own root by `data-field`; option groups are `<fieldset class="widget-options">` + `<legend>`. Never import from `src/data` in client code (it would bundle Zod).
 3. Add `src/data/tools/<slug>.ts`. Examples in the copy must be generated from the real engine, not written by hand.
 4. Add an icon, then an e2e spec in `tests/e2e/tools/`.
 5. Use the shared helpers in `src/lib/client/` for copy, download and toasts. Do not re-implement them per widget.
