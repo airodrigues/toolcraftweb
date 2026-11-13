@@ -214,7 +214,7 @@ function quote(cell: string, delimiter: CsvDelimiter): string {
 
 export function jsonToCsv(text: string, opts: JsonToCsvOptions): EngineResult<JsonToCsvResult> {
   if (text.trim() === '') return fail('Input is empty');
-  const parsed = parseJson(text.replace(/^﻿/, ''));
+  const parsed = parseJson(text.replace(/^\uFEFF/, ''));
   if (!parsed.ok) return parsed;
 
   const value = parsed.value;

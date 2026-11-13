@@ -89,14 +89,15 @@ function inferRow(row: unknown): unknown {
 }
 
 export function csvToJson(text: string, opts: CsvToJsonOptions): EngineResult<CsvToJsonResult> {
-  const input = text.replace(/^﻿/, ''); // Excel's UTF-8 BOM would end up in the first header
+  const input = text.replace(/^\uFEFF/, ''); // Excel's UTF-8 BOM would end up in the first header
   if (input.trim() === '') return fail('Input is empty');
 
   const result = Papa.parse<unknown>(input, {
     header: opts.header,
     dynamicTyping: false, // see inferCell
     skipEmptyLines: 'greedy',
-    delimiter: opts.delimiter ?? '', // '' = auto-detect
+    delimiter: opts.delimiter ?? '', // '' = auto-detect, among the four the widget offers
+    delimitersToGuess: [',', ';', '\t', '|'],
   });
   const delimiter = result.meta.delimiter;
 

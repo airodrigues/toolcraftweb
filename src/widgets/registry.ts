@@ -19,6 +19,7 @@
  * Each widget task replaces its PendingWidget entry.
  */
 import type { EngineConfig, EngineId } from '../data/schema';
+import DataConvert from './DataConvert.astro';
 import PendingWidget from './PendingWidget.astro';
 import Slugify from './Slugify.astro';
 import TextTransform from './TextTransform.astro';
@@ -38,9 +39,9 @@ const WIDGETS = {
   'extra-spaces': TextTransform,
   slugify: Slugify,
   uuid: Uuid,
-  'json-to-csv': PendingWidget,
-  'csv-to-json': PendingWidget,
-  'yaml-to-json': PendingWidget,
+  'json-to-csv': DataConvert,
+  'csv-to-json': DataConvert,
+  'yaml-to-json': DataConvert,
   'px-rem': PendingWidget,
   'aspect-ratio': PendingWidget,
   'video-bitrate': PendingWidget,

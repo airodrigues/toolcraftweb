@@ -1,0 +1,291 @@
+---
+/**
+ * Data converter (spec §7): json-to-csv, csv-to-json and yaml-to-json share
+ * this widget; the mode comes from `engine`. Input (paste, open or drop a
+ * file, or load a sample) → options → output, with errors that name the line
+ * and column. json-to-csv also shows a preview table of the first 50 rows.
+ * Behaviour: ./data-convert.client.ts (engines load with a dynamic import()).
+ */
+import CodeArea from '../components/CodeArea.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'json-to-csv' | 'csv-to-json' | 'yaml-to-json'>;
+
+const { engine, slug } = Astro.props;
+
+type Option = { value: string; label: string; checked?: boolean };
+type Group = { legend: string; name: string; options: Option[] };
+
+const MODES = {
+  'json-to-csv': {
+    from: 'JSON',
+    to: 'CSV',
+    accept: '.json,application/json,.txt,text/plain',
+    placeholder: 'Paste a JSON array of objects, e.g. [{"name":"Ana","age":30}]',
+    groups: [
+      {
+        legend: 'Delimiter',
+        name: 'delimiter',
+        options: [
+          { value: 'comma', label: 'Comma (,)', checked: true },
+          { value: 'semicolon', label: 'Semicolon (;)' },
+          { value: 'tab', label: 'Tab' },
+        ],
+      },
+    ] as Group[],
+  },
+  'csv-to-json': {
+    from: 'CSV',
+    to: 'JSON',
+    accept: '.csv,text/csv,.tsv,text/tab-separated-values,.txt,text/plain',
+    placeholder: 'Paste CSV with a header row, e.g.\nname,age\nAna,30',
+    groups: [
+      {
+        legend: 'Delimiter',
+        name: 'delimiter',
+        options: [
+          { value: 'auto', label: 'Auto-detect', checked: true },
+          { value: 'comma', label: 'Comma (,)' },
+          { value: 'semicolon', label: 'Semicolon (;)' },
+          { value: 'tab', label: 'Tab' },
+          { value: 'pipe', label: 'Pipe (|)' },
+        ],
+      },
+      {
+        legend: 'Output',
+        name: 'indent',
+        options: [
+          { value: '2', label: 'Pretty', checked: true },
+          { value: '0', label: 'Minified' },
+        ],
+      },
+    ] as Group[],
+  },
+  'yaml-to-json': {
+    from: 'YAML',
+    to: 'JSON',
+    accept: '.yaml,.yml,application/yaml,text/yaml,.txt,text/plain',
+    placeholder: 'Paste YAML, e.g.\nname: web\nports:\n  - 80\n  - 443',
+    groups: [
+      {
+        legend: 'Indent',
+        name: 'indent',
+        options: [
+          { value: '2', label: '2 spaces', checked: true },
+          { value: '4', label: '4 spaces' },
+          { value: '0', label: 'Minified' },
+        ],
+      },
+    ] as Group[],
+  },
+} as const;
+
+const mode = MODES[engine];
+const ext = mode.to.toLowerCase();
+---
+
+<div class="widget dc" data-widget={engine}>
+  <div class="widget-panes">
+    <div class="dc-input" data-field="drop-target">
+      <CodeArea
+        id={`${slug}-input`}
+        field="input"
+        label={`01 — Input (${mode.from})`}
+        placeholder={mode.placeholder}
+        rows={10}
+      >
+        <Fragment slot="actions">
+          <button type="button" class="dc-link" data-action="sample">Load sample</button>
+          <label class="dc-link dc-file">
+            <input
+              class="visually-hidden"
+              type="file"
+              id={`${slug}-file`}
+              data-field="file"
+              accept={mode.accept}
+            />
+            Open file
+          </label>
+        </Fragment>
+      </CodeArea>
+    </div>
+    <CodeArea id={`${slug}-output`} field="output" label={`02 — Output (${mode.to})`} readonly rows={10} />
+  </div>
+
+  <div class="dc-error" role="alert" data-field="error" hidden></div>
+
+  <div class="dc-options">
+    {
+      mode.groups.map((g) => (
+        <fieldset class="widget-options">
+          <legend class="widget-options-label label-mono">{g.legend}</legend>
+          {g.options.map((o) => (
+            <label class="opt">
+              <input type="radio" name={`${slug}-${g.name}`} data-option={g.name} value={o.value} checked={o.checked} />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
+      ))
+    }
+    {
+      engine === 'csv-to-json' && (
+        <fieldset class="widget-options">
+          <legend class="widget-options-label label-mono">Parse</legend>
+          <label class="opt">
+            <input type="checkbox" data-option="header" checked /> First row is the header
+          </label>
+          <label class="opt">
+            <input type="checkbox" data-option="inferTypes" checked /> Detect numbers and true/false
+          </label>
+        </fieldset>
+      )
+    }
+  </div>
+
+  {
+    engine === 'json-to-csv' && (
+      <div class="dc-preview" data-field="preview" hidden>
+        <p class="label-mono dc-preview-title" id={`${slug}-preview-title`} data-field="preview-title">
+          Preview
+        </p>
+        <div class="dc-table-wrap" role="region" aria-labelledby={`${slug}-preview-title`} tabindex="0">
+          <table data-field="preview-table" />
+        </div>
+      </div>
+    )
+  }
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Paste {mode.from}, open a file or load the sample</p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy</button>
+      <button type="button" class="btn-ghost" data-action="download">Download .{ext}</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dc-input {
+    min-width: 0;
+  }
+
+  .dc-input:global(.is-dragover) :global(textarea) {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Text-style actions on the input's label row; 44px tall for touch. */
+  .dc-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--s-2);
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .dc-link:hover {
+    color: var(--ink);
+  }
+
+  .dc-link:focus-visible,
+  .dc-file:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .dc-error {
+    margin-top: var(--s-4);
+    padding: var(--s-3) var(--s-4);
+    border-left: 3px solid var(--accent);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .dc-error[hidden] {
+    display: none;
+  }
+
+  .dc-options {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+
+  .dc-preview {
+    margin-top: var(--s-4);
+  }
+
+  .dc-preview[hidden] {
+    display: none;
+  }
+
+  .dc-preview-title {
+    margin: 0 0 var(--s-2);
+    color: var(--muted);
+  }
+
+  .dc-table-wrap {
+    max-height: 20rem;
+    overflow: auto;
+    border: var(--border);
+    background: var(--paper);
+  }
+
+  .dc-table-wrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .dc-table-wrap :global(table) {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+
+  .dc-table-wrap :global(th),
+  .dc-table-wrap :global(td) {
+    max-width: 24ch;
+    padding: var(--s-1) var(--s-3);
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: top;
+  }
+
+  .dc-table-wrap :global(th) {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    border-bottom: var(--border);
+    font-weight: 600;
+  }
+
+  .dc-table-wrap :global(tbody tr + tr td) {
+    border-top: 1px solid var(--ink-soft);
+  }
+</style>
+
+<script>
+  import { mountDataConvert } from './data-convert.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>(
+    '[data-widget="json-to-csv"], [data-widget="csv-to-json"], [data-widget="yaml-to-json"]',
+  )) {
+    mountDataConvert(root);
+  }
+</script>

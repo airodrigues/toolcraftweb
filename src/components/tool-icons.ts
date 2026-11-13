@@ -16,6 +16,15 @@ export const TOOL_ICONS: Record<string, string> = {
   // A link chain over a hyphen-joined baseline.
   'slugify-text-online':
     '<path d="M10.2 13.8a3.2 3.2 0 0 0 4.6.1l3-3a3.2 3.2 0 0 0-4.6-4.6l-1.1 1.1"/><path d="M13.8 10.2a3.2 3.2 0 0 0-4.6-.1l-3 3a3.2 3.2 0 0 0 4.6 4.6l1.1-1.1"/><path d="M3.8 20.2h4.6M10.6 20.2h2.8M15.6 20.2h4.6"/>',
+  // An opening brace feeding a small table.
+  'json-to-csv':
+    '<path d="M6.6 4.4c-1.6 0-2.3.8-2.3 2.2v2.5c0 1.2-.6 2-1.8 2.4 1.2.5 1.8 1.2 1.8 2.5v2.4c0 1.4.7 2.2 2.3 2.2"/><rect x="10.6" y="5.8" width="10" height="12.4" rx=".8"/><path d="M10.6 10h10M10.6 14.1h10M15.6 5.8v12.4"/>',
+  // A small table feeding a closing brace.
+  'csv-to-json':
+    '<rect x="3.4" y="5.8" width="10" height="12.4" rx=".8"/><path d="M3.4 10h10M3.4 14.1h10M8.4 5.8v12.4"/><path d="M17.4 4.4c1.6 0 2.3.8 2.3 2.2v2.5c0 1.2.6 2 1.8 2.4-1.2.5-1.8 1.2-1.8 2.5v2.4c0 1.4-.7 2.2-2.3 2.2"/>',
+  // Indented "- key" lines beside a closing brace.
+  'yaml-to-json':
+    '<path d="M3.6 6.4h1.8M7.4 6.4h5.2M5.6 11h1.8M9.6 11h3.4M5.6 15.6h1.8M9.6 15.6h2.6"/><path d="M17.2 4.4c1.6 0 2.3.8 2.3 2.2v2.5c0 1.2.6 2 1.8 2.4-1.2.5-1.8 1.2-1.8 2.5v2.4c0 1.4-.7 2.2-2.3 2.2"/>',
   // A tag with a dashed ID strip and a fingerprint-like hole.
   'uuid-v4-generator':
     '<path d="M3.9 6.2c0-1.2.9-2.1 2.1-2.1h7.3l6.8 6.9c.8.8.8 2.1 0 2.9l-6.4 6.4c-.8.8-2.1.8-2.9 0L3.9 13.4z"/><circle cx="8.3" cy="8.5" r="1.4"/><path d="M8.6 13.4l1.4 1.4M11.4 10.6l1.4 1.4M14.2 7.8l.8.8"/>',

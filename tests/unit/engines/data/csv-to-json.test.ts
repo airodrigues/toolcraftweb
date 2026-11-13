@@ -65,7 +65,7 @@ describe('csvToJson', () => {
   });
 
   it('rejects empty input', () => {
-    for (const text of ['', '﻿', '  \n ']) {
+    for (const text of ['', '\uFEFF', '  \n ']) {
       const r = csvToJson(text, { header: true, inferTypes: true });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.message).toBe('Input is empty');

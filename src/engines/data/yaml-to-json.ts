@@ -9,8 +9,16 @@ import { formatJson, type JsonIndent } from './format-json';
 
 export type YamlToJsonOptions = { indent: JsonIndent };
 
+/** The JSON text plus how many YAML documents the input held. */
+export type YamlConversion = { json: string; documents: number };
+
 export function yamlToJson(text: string, opts: YamlToJsonOptions): EngineResult<string> {
-  const input = text.replace(/^﻿/, '');
+  const r = convertYaml(text, opts);
+  return r.ok ? ok(r.value.json) : r;
+}
+
+export function convertYaml(text: string, opts: YamlToJsonOptions): EngineResult<YamlConversion> {
+  const input = text.replace(/^\uFEFF/, '');
   if (input.trim() === '') return fail('Input is empty');
 
   let docs: unknown[];
@@ -25,5 +33,5 @@ export function yamlToJson(text: string, opts: YamlToJsonOptions): EngineResult<
   }
 
   if (docs.length === 0) return fail('No YAML content found (only comments or document markers)');
-  return ok(formatJson(docs.length === 1 ? docs[0] : docs, opts.indent));
+  return ok({ json: formatJson(docs.length === 1 ? docs[0] : docs, opts.indent), documents: docs.length });
 }
