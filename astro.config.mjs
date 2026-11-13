@@ -35,6 +35,14 @@ export default defineConfig({
     // inlining removes the render-blocking stylesheet requests.
     inlineStylesheets: 'always',
   },
+  vite: {
+    optimizeDeps: {
+      // jSquash finds its .wasm with `new URL('…wasm', import.meta.url)`.
+      // Pre-bundling would move the JS away from the .wasm in dev; excluded,
+      // Vite serves it as-is in dev and emits the .wasm as a hashed asset in builds.
+      exclude: ['@jsquash/webp'],
+    },
+  },
   integrations: [
     sitemap({
       serialize(item) {

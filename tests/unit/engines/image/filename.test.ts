@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LARGE_FILE_BYTES, checkFileSize, outputFilename } from '../../../../src/engines/image/filename';
+import { LARGE_FILE_BYTES, checkFileSize, outputFilename, uniqueNames } from '../../../../src/engines/image/filename';
 
 describe('outputFilename', () => {
   it('swaps the extension', () => {
@@ -38,5 +38,28 @@ describe('checkFileSize', () => {
     const warning = checkFileSize({ size: 63 * 1024 * 1024 });
     expect(warning).toMatch(/63 MB/);
     expect(warning).toMatch(/50 MB/);
+  });
+});
+
+describe('uniqueNames', () => {
+  it('numbers repeats from (2), before the extension', () => {
+    expect(uniqueNames(['a.png', 'a.png', 'a.png'])).toEqual(['a.png', 'a (2).png', 'a (3).png']);
+  });
+
+  it('leaves distinct names alone and keeps the order', () => {
+    expect(uniqueNames(['b.webp', 'a.webp'])).toEqual(['b.webp', 'a.webp']);
+  });
+
+  it('treats names that differ only in case as the same (Windows and macOS would)', () => {
+    expect(uniqueNames(['Photo.png', 'photo.png'])).toEqual(['Photo.png', 'photo (2).png']);
+  });
+
+  it('skips a number that is already taken by another file', () => {
+    expect(uniqueNames(['a.png', 'a (2).png', 'a.png'])).toEqual(['a.png', 'a (2).png', 'a (3).png']);
+  });
+
+  it('handles names without an extension and dotfiles', () => {
+    expect(uniqueNames(['README', 'README'])).toEqual(['README', 'README (2)']);
+    expect(uniqueNames(['.png', '.png'])).toEqual(['.png', '.png (2)']);
   });
 });
