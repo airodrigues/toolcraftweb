@@ -10,7 +10,7 @@ Verifique à mão, numa *preview deployment* do Cloudflare Pages (cada push no b
 - [ ] **Firefox:** smoke test — abrir a home, uma ferramenta de cada cluster, trocar o tema, converter um arquivo.
 - [ ] **Favicon com o navegador em tema escuro:** conferir que o ícone continua legível numa aba escura (Chrome e Firefox).
 - [ ] **CI verde em Linux (bloqueante):** fazer push do branch e abrir um PR (pode ser *draft*) para `main`. Isso dispara o CI do GitHub (jobs `test` e `lighthouse`, em Linux) e a *preview deployment* do Pages. Os dois jobs precisam estar verdes antes do merge: é a primeira vez que o build nativo das imagens OG (`@resvg/resvg-js`), o e2e de headers (wrangler) e o Lighthouse rodam em Linux.
-- [ ] **Textos jurídicos (bloqueante, só o dono pode decidir):** revisar `/privacy/` e `/terms/` — lei aplicável / foro (hoje os Termos dizem apenas "the laws of the place where the site's operator is established", sem nomear o país) e a identidade do controlador dos dados para GDPR e LGPD (nome ou razão social e contato). Hoje nenhum dos dois textos nomeia o operador/controlador.
+- [ ] **Textos jurídicos (bloqueante, só o dono pode decidir):** revisar `/privacy/` e `/terms/`. A lei aplicável / foro nos Termos é um **placeholder bem-humorado** ("laws of physics… settled over coffee"), que precisa virar o texto real antes do lançamento. O controlador dos dados na Privacy está como "the operator of toolcraftweb.com" + `contact@toolcraftweb.com`; avaliar se a LGPD/GDPR exige nome ou razão social.
 - [ ] **Reescrita de HTML do Cloudflare desligada:** na zona `toolcraftweb.com`, confirmar que **Rocket Loader** está *off* (*Speed* → *Optimization* → *Content Optimization*); ele reescreve as tags `<script>` e quebra os hashes do CSP. **Email Address Obfuscation** (*Scrape Shield*) vai reescrever todas as páginas, porque o rodapé tem um link `mailto:`; o script dele é do mesmo domínio, então o CSP aceita, mas confira. Na *preview* (ou em produção, se as opções da zona só valerem no domínio próprio), abrir a home, alternar o tema claro/escuro e confirmar no console do DevTools **zero erros de Content Security Policy**.
 
 ## 1. Projeto no Cloudflare Pages
@@ -68,7 +68,7 @@ O beacon do Cloudflare Web Analytics já está no código (`src/layouts/Base.ast
 
 ## 5. E-mail
 
-*Email* → *Email Routing* na zona: criar `hello@toolcraftweb.com` → encaminhar para o seu e-mail pessoal (confirmar o e-mail de destino). Testar enviando uma mensagem.
+*Email* → *Email Routing* na zona: criar `hello@toolcraftweb.com` e `contact@toolcraftweb.com` (o contato do controlador na Privacy) → encaminhar para o seu e-mail pessoal (confirmar o e-mail de destino). Testar enviando uma mensagem.
 
 ## 6. Buscadores
 
