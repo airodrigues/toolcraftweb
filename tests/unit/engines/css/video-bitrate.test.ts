@@ -100,11 +100,23 @@ describe('bitrateForSize', () => {
     expect(bitrateForSize(8.03, 1, 0)).toBe(64240);
   });
 
-  it('round-trips fileSizeMB for whole-kbps bitrates', () => {
+  it('gives the bitrate back exactly when fileSizeMB needed no rounding', () => {
+    // These sizes are exact to 2 decimals, so nothing is lost on the way back.
     for (const kbps of [1000, 2500, 5000, 8000, 12345, 45000, 68000]) {
       for (const sec of [60, 600, 3600]) {
         expect(bitrateForSize(fileSizeMB(kbps, sec), sec), `${kbps} kbps, ${sec} s`).toBe(kbps);
       }
+    }
+  });
+
+  it('is at most 1 kbps under after a rounded size (60 s and longer)', () => {
+    // 1003 kbps for 60 s is 8.4975 MB, shown as 8.48 MB, which leaves room for 1002 kbps only.
+    expect(fileSizeMB(1003, 60)).toBe(8.48);
+    expect(bitrateForSize(8.48, 60)).toBe(1002);
+    for (let kbps = 1000; kbps <= 1100; kbps++) {
+      const back = bitrateForSize(fileSizeMB(kbps, 60), 60);
+      expect(kbps - back, `${kbps} kbps`).toBeGreaterThanOrEqual(-1);
+      expect(kbps - back, `${kbps} kbps`).toBeLessThanOrEqual(1);
     }
   });
 
@@ -134,6 +146,9 @@ describe('parseDuration', () => {
     expect(parseDuration(' 10:00 ')).toEqual({ ok: true, value: 600 });
     expect(parseDuration('90')).toEqual({ ok: true, value: 90 });
     expect(parseDuration('100:00:00')).toEqual({ ok: true, value: 360000 });
+    // Only the first part may be 60 or more: 75:00 is 75 minutes, 4500 is 4500 seconds.
+    expect(parseDuration('75:00')).toEqual({ ok: true, value: 4500 });
+    expect(parseDuration('4500')).toEqual({ ok: true, value: 4500 });
   });
 
   it('rejects other shapes, minutes or seconds of 60+, and zero', () => {
@@ -141,8 +156,9 @@ describe('parseDuration', () => {
     expect(parseDuration('1:2:3:4').ok).toBe(false);
     expect(parseDuration('1.5').ok).toBe(false);
     expect(parseDuration('abc').ok).toBe(false);
-    expect(parseDuration('00:60:00')).toEqual({ ok: false, error: { message: 'Minutes and seconds must be below 60' } });
-    expect(parseDuration('1:75')).toEqual({ ok: false, error: { message: 'Minutes and seconds must be below 60' } });
+    expect(parseDuration('00:60:00')).toEqual({ ok: false, error: { message: 'Minutes must be below 60 in hh:mm:ss' } });
+    expect(parseDuration('00:10:60')).toEqual({ ok: false, error: { message: 'Seconds must be below 60' } });
+    expect(parseDuration('1:75')).toEqual({ ok: false, error: { message: 'Seconds must be below 60' } });
     expect(parseDuration('00:00:00')).toEqual({ ok: false, error: { message: 'The duration must be above 0' } });
   });
 });

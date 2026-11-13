@@ -69,12 +69,17 @@ export function bitrateForSize(sizeMB: number, durationSec: number, audioKbps = 
   return Math.max(0, Math.floor(totalKbps - audioKbps + 1e-9));
 }
 
-/** `hh:mm:ss`, `mm:ss` or plain seconds, whole numbers only. */
+/**
+ * `hh:mm:ss`, `mm:ss` or plain seconds, whole numbers only. The first part has
+ * no upper limit; minutes and seconds after it must be below 60.
+ */
 export function parseDuration(input: string): EngineResult<number> {
   const s = input.trim();
   if (!/^\d+(?::\d+){0,2}$/.test(s)) return fail('Use hh:mm:ss, e.g. 00:10:00');
   const parts = s.split(':').map(Number);
-  if (parts.slice(1).some((n) => n >= 60)) return fail('Minutes and seconds must be below 60');
+  // Only the first part may reach 60 or more: 75:00 is 75 minutes, 4500 is 4500 seconds.
+  if (parts.length > 1 && parts.at(-1)! >= 60) return fail('Seconds must be below 60');
+  if (parts.length === 3 && parts[1]! >= 60) return fail('Minutes must be below 60 in hh:mm:ss');
   const seconds = parts.reduce((total, n) => total * 60 + n, 0);
   if (seconds === 0) return fail('The duration must be above 0');
   return ok(seconds);

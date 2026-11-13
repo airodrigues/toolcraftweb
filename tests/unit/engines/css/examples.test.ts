@@ -25,6 +25,7 @@ import {
   describeRecommendation,
   fileSizeMB,
   formatRange,
+  parseDuration,
   recommendBitrate,
 } from '../../../../src/engines/css/video-bitrate';
 
@@ -182,6 +183,13 @@ describe('video bitrate page', () => {
     expect(fileSizeMB(8000, 60, 128)).toBe(60.96);
     expect(((60.96 * 1e6) / 2 ** 20).toFixed(2)).toBe('58.14');
     expect(bitrateForSize(500, 600, 128)).toBe(6538);
+    // Duration rule in the details: only the first part may reach 60.
+    expect(videoTool.content.details).toContain('75:00 is 75 minutes');
+    expect(parseDuration('75:00')).toEqual({ ok: true, value: 4500 });
+    expect(parseDuration('01:75:00').ok).toBe(false);
+    // The widget converts bitrate ↔ size only; it never solves for the duration.
+    expect(copy).not.toMatch(/between bitrate, duration and file size/);
+    expect(videoTool.seo.metaDescription).not.toMatch(/duration and file size/);
     expect(fileSizeMB(10000, 3600, 128).toFixed(2)).toBe('4557.60');
     // "roughly 1.5 times as much" for 48–60 fps
     for (const resolution of RESOLUTIONS) {

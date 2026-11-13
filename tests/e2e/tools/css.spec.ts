@@ -248,7 +248,7 @@ test.describe('video bitrate calculator', () => {
     await page.getByRole('tab', { name: 'File size ↔ bitrate' }).click();
     await page.locator(VIDEO).fill('8000');
     await page.locator(DURATION).fill('00:75:00');
-    await expect(page.locator(STATS)).toHaveText('Minutes and seconds must be below 60');
+    await expect(page.locator(STATS)).toHaveText('Minutes must be below 60 in hh:mm:ss');
     await expect(page.locator(DURATION)).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator(SIZE)).toHaveValue('');
   });
