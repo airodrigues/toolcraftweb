@@ -19,7 +19,7 @@ const tool: ToolDefinition = {
     howTo: [
       'Drop a PNG, JPG or WebP image on the input or click it to choose one. A copied image can also be pasted with Ctrl+V.',
       'Tick the sizes the ICO should hold. 16, 32 and 48 px are ticked to start with; 64, 128 and 256 px are there for Windows shortcuts and high-density screens.',
-      'Check the preview strip, which shows each size at its actual pixel size. If your image is smaller than the largest size you ticked, a warning says those sizes will be upscaled.',
+      'Check the preview strip, which shows every size the ICO will hold, side by side. If your image is smaller than the largest size you ticked, a warning says those sizes will be upscaled.',
       'Click Download ICO. The file is named after your image, so logo.png downloads as logo.ico.',
     ],
     useCases: [

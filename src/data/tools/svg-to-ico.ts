@@ -20,7 +20,7 @@ const tool: ToolDefinition = {
     howTo: [
       'Drop an .svg file on the input or click it to choose one. You can also copy SVG markup and paste it anywhere on the page.',
       'Tick the sizes the ICO should hold. 16, 32 and 48 px, the classic favicon set, are ticked to start with; add 64, 128 or 256 px for Windows shortcuts and high-density screens.',
-      'Check the preview strip, which shows each size at its actual pixel size. Switch it to the dark surface to check a light logo.',
+      'Check the preview strip, which shows every size the ICO will hold, side by side. Switch it to the dark surface to check a light logo.',
       'Click Download ICO. The file is named after the SVG, so logo.svg downloads as logo.ico; pasted markup downloads as image.ico.',
     ],
     useCases: [
@@ -37,7 +37,7 @@ const tool: ToolDefinition = {
         body: 'Copied an icon’s markup from an icon library, a design tool or your codebase? Paste it anywhere on the page and download an ICO, without saving an .svg file first.',
       },
     ],
-    details: `**Each size is drawn from the vector.** The SVG is redrawn at every size you tick rather than shrunk from one large image, so even 16 px is as crisp as your browser can draw it. Fine detail can still blur at 16 px; the preview strip shows each size at its real pixel size, so you can judge before you download.
+    details: `**Each size is drawn from the vector.** The SVG is redrawn at every size you tick rather than shrunk from one large image, so even 16 px is as crisp as your browser can draw it. Fine detail can still blur at 16 px; the preview strip shows every size in the file, so you can judge before you download.
 
 **Icons are square.** The tool reads the SVG's proportions from its viewBox, or from its width and height in pixels, and centres a drawing that is not square in each icon, leaving transparent space at the sides or above and below (unless the SVG sets its own \`preserveAspectRatio\`). A notice says when that happens. An SVG with no usable viewBox that does not give both its width and its height in pixels is treated as 512 × 512 px, also with a notice.
 
