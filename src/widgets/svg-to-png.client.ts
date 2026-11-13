@@ -5,6 +5,7 @@
  * Download PNG saves, and any error clears both. Never imports src/data
  * (that would bundle Zod).
  */
+import { formatBytes } from '../engines/image/bytes';
 import { checkFileSize, outputFilename } from '../engines/image/filename';
 import { canvasToBlob, rasterizeSvg } from '../engines/image/rasterize';
 import {
@@ -28,12 +29,6 @@ const NOTICE_EXTERNAL =
   'This SVG refers to files outside itself, such as web fonts, linked images or stylesheets. Browsers do not load those when drawing an SVG as an image, so they will be missing from the PNG, and text is drawn in a font installed on your device instead. Embed the images and convert text to outlines before exporting.';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 /** A file is taken as SVG by its extension or its MIME type. */
 const isSvgFile = (file: File) => /\.svg$/i.test(file.name) || file.type === 'image/svg+xml';

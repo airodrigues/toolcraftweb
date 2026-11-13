@@ -4,7 +4,9 @@
  * nothing is fetched or uploaded. Files are converted one at a time and each
  * canvas and ImageBitmap is released as soon as its file is done, so memory
  * stays near one image plus the finished files. Dropping new files (or moving
- * the quality slider) cancels the batch in progress and starts again.
+ * the quality slider, debounced) cancels the batch in progress and starts
+ * again. Batches are chained: a new one starts only after the cancelled one
+ * has stopped, so at most one image is ever being decoded or encoded.
  *
  * Heavy code loads on demand: fflate only when "Download all" is clicked
  * (../engines/image/zip), and the jSquash WebP encoder only when this browser
@@ -13,16 +15,18 @@
 import { formatBytes, sizeChange } from '../engines/image/bytes';
 import { ZIP_NAME, checkFileSize, outputFilename, uniqueNames } from '../engines/image/filename';
 import { canvasToBlob, loadImageFile } from '../engines/image/rasterize';
-import { encodeWebp, supportsNativeWebpEncode, webpKind, type WebpKind } from '../engines/image/webp';
+import { encodeWebpWithInfo, webpKindOfBlob, type WebpEncoder, type WebpKind } from '../engines/image/webp';
 import { announce, bindBlobDownload } from '../lib/client/ui';
 
 /** Longest side of a row thumbnail, in pixels (shown at 48 CSS px, sharp on 2× screens). */
 const THUMB_SIDE = 96;
+/** Quiet time after the last quality change before the files are converted again. */
+const QUALITY_DEBOUNCE_MS = 300;
 
 const NOTICE_FALLBACK =
-  'This browser cannot save WebP itself, so the files are encoded by the WebP encoder built into this tool (libwebp), loaded from this site the first time it is needed. It runs in this tab like the rest of the tool.';
+  "The WebP encoder built into this tool (libwebp) encoded these files, because this browser's own encoder could not write them as asked. It is loaded from this site the first time it is needed and runs in this tab like the rest of the tool.";
 
-type Output = { blob: Blob; kind: WebpKind | null };
+type Output = { blob: Blob; kind: WebpKind | null; encoder: WebpEncoder | null };
 
 type Row = {
   file: File;
@@ -97,9 +101,9 @@ export function mountRasterConvert(root: HTMLElement): void {
 
   let rows: Row[] = [];
   let batch = 0;
-  /** The batch in progress; "Download all" waits for it. */
+  /** The chain of batches; each starts after the previous one has stopped. "Download all" waits for it. */
   let running: Promise<void> = Promise.resolve();
-  let zip: { batch: number; blob: Blob } | null = null;
+  let qualityTimer: ReturnType<typeof setTimeout> | undefined;
 
   const accepts = to === 'webp' ? isPngOrJpg : isWebp;
   const rejectMessage = (file: File) =>
@@ -131,7 +135,6 @@ export function mountRasterConvert(root: HTMLElement): void {
   const clearRows = () => {
     for (const row of rows) if (row.thumbUrl) URL.revokeObjectURL(row.thumbUrl);
     rows = [];
-    zip = null;
     list.replaceChildren();
     list.hidden = true;
     empty.hidden = false;
@@ -214,9 +217,11 @@ export function mountRasterConvert(root: HTMLElement): void {
     }
     try {
       if (id !== batch) return null;
-      const blob = to === 'webp' ? await encodeWebp(canvas, q) : await canvasToBlob(canvas, 'image/png');
-      const kind = to === 'webp' ? webpKind(new Uint8Array(await blob.arrayBuffer())) : null;
-      return { output: { blob, kind }, thumb };
+      if (to === 'png') {
+        return { output: { blob: await canvasToBlob(canvas, 'image/png'), kind: null, encoder: null }, thumb };
+      }
+      const { blob, encoder } = await encodeWebpWithInfo(canvas, q);
+      return { output: { blob, kind: await webpKindOfBlob(blob), encoder }, thumb };
     } finally {
       release(canvas);
     }
@@ -257,10 +262,8 @@ export function mountRasterConvert(root: HTMLElement): void {
     if (id !== batch) return;
     list.removeAttribute('aria-busy');
 
-    if (to === 'webp' && rows.some((r) => r.output) && !(await supportsNativeWebpEncode())) {
-      extra.push(NOTICE_FALLBACK);
-    }
-    if (id !== batch) return;
+    // The notice follows what actually ran, file by file.
+    if (rows.some((r) => r.output?.encoder === 'wasm')) extra.push(NOTICE_FALLBACK);
     showNotices(extra);
 
     const done = rows.filter((r) => r.output);
@@ -299,24 +302,33 @@ export function mountRasterConvert(root: HTMLElement): void {
     list.hidden = false;
     empty.hidden = true;
     const q = quality ? Number(quality.value) / 100 : 1;
-    running = run(id, q).catch((err) => {
-      if (id !== batch) return;
-      const message = err instanceof Error ? err.message : String(err);
-      showError(message);
-      announce(message);
-    });
+    // Chained: a cancelled batch finishes its current await first, then this one
+    // starts, so two batches never decode at the same time.
+    running = running
+      .then(() => run(id, q))
+      .catch((err) => {
+        if (id !== batch) return;
+        const message = err instanceof Error ? err.message : String(err);
+        showError(message);
+        announce(message);
+      });
   };
 
   root.addEventListener('tcw:files', (e) => {
+    clearTimeout(qualityTimer);
     start(Array.from((e as CustomEvent<File[]>).detail));
   });
 
   quality?.addEventListener('input', () => {
     if (qualityValue) qualityValue.textContent = quality.value;
   });
-  // Re-convert on release (or each keyboard step), not on every pixel of a drag.
+  // Re-convert once the slider settles: a held arrow key or repeated assistive
+  // technology steps fire `change` many times a second.
   quality?.addEventListener('change', () => {
-    if (rows.length > 0) start(rows.map((r) => r.file));
+    clearTimeout(qualityTimer);
+    qualityTimer = setTimeout(() => {
+      if (rows.length > 0) start(rows.map((r) => r.file));
+    }, QUALITY_DEBOUNCE_MS);
   });
 
   bindBlobDownload(zipBox, {
@@ -324,16 +336,12 @@ export function mountRasterConvert(root: HTMLElement): void {
       const id = batch;
       await running;
       if (id !== batch) return null;
-      if (zip?.batch === id) return zip.blob;
       const done = rows.filter((r) => r.output);
       if (done.length === 0) return null;
-      const { zipFiles } = await import('../engines/image/zip');
-      const files = await Promise.all(
-        done.map(async (r) => ({ name: r.name, data: new Uint8Array(await r.output!.blob.arrayBuffer()) })),
-      );
-      const blob = new Blob([zipFiles(files) as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
-      if (id === batch) zip = { batch: id, blob };
-      return blob;
+      // Streamed one file at a time and not cached: memory peaks at the
+      // outputs plus the zip plus one file, and the zip is freed after saving.
+      const { zipBlobs } = await import('../engines/image/zip');
+      return zipBlobs(done.map((r) => ({ name: r.name, blob: r.output!.blob })));
     },
     filename: ZIP_NAME,
   });

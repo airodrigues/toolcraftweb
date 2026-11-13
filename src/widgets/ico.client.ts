@@ -7,6 +7,7 @@
  * PNGs inside the ICO, and any error clears both. Never imports src/data
  * (that would bundle Zod).
  */
+import { formatBytes } from '../engines/image/bytes';
 import { checkFileSize, outputFilename } from '../engines/image/filename';
 import { encodeIco, fitSquare, halvingSteps, upscaleWarning } from '../engines/image/ico';
 import { canvasToBlob, loadImageFile, rasterizeSvg } from '../engines/image/rasterize';
@@ -38,12 +39,6 @@ const notSquare = (width: number, height: number, what: 'image' | 'svg-size' | '
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 const isSvgFile = (file: File) => /\.svg$/i.test(file.name) || file.type === 'image/svg+xml';
 const RASTER_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);

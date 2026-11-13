@@ -18,7 +18,7 @@ const tool: ToolDefinition = {
     howToTitle: 'How to convert PNG to WebP',
     howTo: [
       'Drop one or more PNG or JPG images on the input, or click it to choose them. A copied image can also be pasted with Ctrl+V.',
-      'Set the quality. It starts at 80; lower values give smaller files with more visible loss, and 100 asks for a lossless WebP. Moving the slider converts the files again.',
+      'Set the quality. It starts at 80; lower values give smaller files with more visible loss, and 100 gives a lossless WebP. Moving the slider converts the files again.',
       'Watch the list. Files are converted one at a time, and each row shows the original size, the WebP size, the change in percent and whether the WebP is lossy or lossless.',
       'Click Download on a row to save that file (photo.png downloads as photo.webp). With two or more files, Download all (.zip) saves every converted file in one zip.',
     ],
@@ -36,13 +36,13 @@ const tool: ToolDefinition = {
         body: 'WebP keeps an alpha channel, so a logo or a product photo on a transparent background stays transparent, which a JPG cannot do.',
       },
     ],
-    details: `**Lossy or lossless.** Below 100, the WebP is lossy: the encoder drops detail you are unlikely to notice, and lower values drop more. At 100 the tool asks for a lossless WebP, which keeps every pixel and is larger than a lossy one. Each row says which kind the saved file is, read from the WebP file itself.
+    details: `**Lossy or lossless.** Below 100, the WebP is lossy: the encoder drops detail you are unlikely to notice, and lower values drop more. At 100 the WebP is lossless: it keeps every pixel and is larger than a lossy one. If a browser's own encoder gives a lossy file at 100, the tool encodes it again with its built-in encoder, losslessly. Each row says which kind the saved file is, read from the WebP file itself.
 
 **WebP is not always smaller.** Most photos and screenshots shrink, but a tiny or very simple image, such as a flat icon of a few hundred bytes, can come out larger. The row then shows a plus sign, and keeping the original is the better choice.
 
 **Transparency, metadata and animation.** Transparent areas of a PNG stay transparent in the WebP; a JPG has no transparency, so its background stays solid. The image is redrawn by your browser before it is encoded, so metadata such as EXIF camera details, dates and locations is not copied. An animated PNG gives a still WebP of its first frame.
 
-**Safari.** Safari cannot save WebP from a web page. There the tool encodes with its own WebP encoder: libwebp compiled to WebAssembly, loaded from this site the first time you convert and run in the tab. A notice under the input says when it is in use. Browsers that can save WebP, such as Chrome, Edge and Firefox, use their own encoder.
+**Safari.** Safari cannot save WebP from a web page. There the tool encodes with its own WebP encoder: libwebp compiled to WebAssembly, loaded from this site the first time you convert and run in the tab. A notice under the input says whenever it was used. Browsers that can save WebP, such as Chrome, Edge and Firefox, use their own encoder.
 
 **Batches.** Files are converted one after another, with progress shown as "Converting 2 of 5…", and a file that fails gets its own error without stopping the rest. Dropping new files replaces the list. Two files with the same name are saved as photo.webp and photo (2).webp. The zip stores the WebP files as they are, without compressing them again.
 

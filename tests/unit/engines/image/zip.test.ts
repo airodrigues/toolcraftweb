@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { ZIP_NAME, zipFiles } from '../../../../src/engines/image/zip';
+import { ZIP_NAME, zipBlobs, zipFiles } from '../../../../src/engines/image/zip';
 
 const u8 = (bytes: number[]) => new Uint8Array(bytes);
 
@@ -47,5 +47,58 @@ describe('zipFiles', () => {
 
   it('refuses an empty list', () => {
     expect(() => zipFiles([])).toThrow(RangeError);
+  });
+});
+
+describe('zipBlobs (streamed, one file in memory at a time)', () => {
+  const blob = (bytes: number[]) => new Blob([new Uint8Array(bytes)]);
+  const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
+
+  it('gives the same entries as zipFiles: de-duplicated names, matching data, input order', async () => {
+    const zip = await zipBlobs([
+      { name: 'a.png', blob: blob([1]) },
+      { name: 'a.png', blob: blob([2, 2]) },
+      { name: 'b.png', blob: blob([3]) },
+    ]);
+    expect(zip.type).toBe('application/zip');
+    const files = unzipSync(await bytesOf(zip));
+    expect(Object.keys(files)).toEqual(['a.png', 'a (2).png', 'b.png']);
+    expect([...files['a (2).png']!]).toEqual([2, 2]);
+  });
+
+  it('starts with PK and stores entries uncompressed (method 0)', async () => {
+    const data = new Uint8Array(4096).fill(7);
+    const bytes = await bytesOf(await zipBlobs([{ name: 'flat.png', blob: new Blob([data]) }]));
+    expect([...bytes.subarray(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const view = new DataView(bytes.buffer);
+    expect(view.getUint16(8, true)).toBe(0);
+    expect([...unzipSync(bytes)['flat.png']!]).toEqual([...data]);
+  });
+
+  it('reads the files one at a time', async () => {
+    let open = 0;
+    let most = 0;
+    const tracked = (bytes: number[]) => {
+      const b = blob(bytes);
+      return Object.assign(b, {
+        arrayBuffer: async () => {
+          open++;
+          most = Math.max(most, open);
+          await new Promise((r) => setTimeout(r, 5));
+          open--;
+          return new Uint8Array(bytes).buffer;
+        },
+      });
+    };
+    await zipBlobs([
+      { name: 'a', blob: tracked([1]) },
+      { name: 'b', blob: tracked([2]) },
+      { name: 'c', blob: tracked([3]) },
+    ]);
+    expect(most).toBe(1);
+  });
+
+  it('refuses an empty list', async () => {
+    await expect(zipBlobs([])).rejects.toThrow(RangeError);
   });
 });

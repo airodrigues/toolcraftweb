@@ -721,7 +721,7 @@ test.describe('PNG to WebP', () => {
     await page.goto('/png-to-webp/');
     await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
     await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /, { timeout: 20_000 });
-    await expect(page.locator(NOTICES)).toContainText('This browser cannot save WebP itself');
+    await expect(page.locator(NOTICES)).toContainText('The WebP encoder built into this tool (libwebp) encoded these files');
     await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossy$/);
     const { bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
     expectWebp(bytes);
@@ -827,7 +827,7 @@ test.describe('PNG to WebP', () => {
     for (const url of thumbs) expect(revoked).toContain(url);
   });
 
-  test('files dropped while a batch runs cancel it; only the new files are listed', async ({ page }) => {
+  test('new files replace the list', async ({ page }) => {
     await page.goto('/png-to-webp/');
     const png = readFileSync(fixture('sample.png'));
     const many = Array.from({ length: 6 }, (_, i) => ({ name: `old-${i}.png`, mimeType: 'image/png', buffer: png }));
@@ -862,6 +862,85 @@ test.describe('PNG to WebP', () => {
     await page.waitForTimeout(300);
     await expect(page.locator(`${ROWS} .raster-name`)).toHaveText(['new.png → new.webp']);
     await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /);
+  });
+
+  test('holding an arrow key on the slider never decodes two batches at once', async ({ page }) => {
+    // Count image decodes: loadImageFile is the only code that makes a Blob URL
+    // of a File (thumbnails and downloads use plain Blobs).
+    await page.addInitScript(() => {
+      const w = window as unknown as { decodes: number };
+      w.decodes = 0;
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (obj: Blob | MediaSource) => {
+        if (obj instanceof File) w.decodes++;
+        return create(obj);
+      };
+    });
+    await actLikeSafari(page);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/*.wasm', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/png-to-webp/');
+    const decodes = () => page.evaluate(() => (window as unknown as { decodes: number }).decodes);
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(rcStats(W))).toHaveText('Converting 1 of 1…');
+    expect(await decodes()).toBe(1);
+
+    const slider = page.getByRole('slider', { name: 'WebP quality' });
+    await slider.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('[data-field="quality-value"]')).toHaveText('70');
+    // Past the debounce the new batch is queued, but the held one is still running:
+    // no second decode may start until it stops.
+    await page.waitForTimeout(800);
+    await expect(page.locator(`${ROWS}`)).toHaveAttribute('data-state', 'waiting');
+    expect(await decodes()).toBe(1);
+
+    release();
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /, { timeout: 20_000 });
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossy$/);
+    // One debounced batch after the held one: ten key presses, one more decode.
+    expect(await decodes()).toBe(2);
+  });
+
+  test('a file the browser will not encode as WebP uses the built-in encoder and shows the notice', async ({
+    page,
+  }) => {
+    // The 1×1 probe gets WebP, but real images come back as PNG.
+    await page.addInitScript(() => {
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (cb: BlobCallback, type?: string, quality?: number) {
+        const refuse = type === 'image/webp' && this.width > 1;
+        return toBlob.call(this, cb, refuse ? 'image/png' : type, quality);
+      };
+    });
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /, { timeout: 20_000 });
+    await expect(page.locator(NOTICES)).toContainText('The WebP encoder built into this tool (libwebp) encoded these files');
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expectWebp(bytes);
+  });
+
+  test('quality 100 is lossless even where the browser writes lossy WebP at 1.0', async ({ page }) => {
+    // A browser that treats 1.0 as "best lossy".
+    await page.addInitScript(() => {
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (cb: BlobCallback, type?: string, quality?: number) {
+        return toBlob.call(this, cb, type, type === 'image/webp' && quality === 1 ? 0.99 : quality);
+      };
+    });
+    await page.goto('/png-to-webp/');
+    await page.getByRole('slider', { name: 'WebP quality' }).fill('100');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossless$/, { timeout: 20_000 });
+    await expect(page.locator(NOTICES)).toContainText('The WebP encoder built into this tool');
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expect(webpChunks(bytes)).toContain('VP8L');
+    expect(await pixel(page, bytes, 8, 16, 'image/webp')).toEqual([0xe4, 0x57, 0x2e, 255]);
   });
 
   test('pasting a file with focus on the quality slider converts it', async ({ page }) => {

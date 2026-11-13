@@ -7,24 +7,51 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const jsquash = vi.hoisted(() => ({ encode: vi.fn() }));
-vi.mock('@jsquash/webp/encode', () => ({ default: jsquash.encode }));
+const jsquash = vi.hoisted(() => ({ encode: vi.fn(), init: vi.fn() }));
+vi.mock('@jsquash/webp/encode', () => ({ default: jsquash.encode, init: jsquash.init }));
 
-import { encodeWebp, resetWebpSupport, supportsNativeWebpEncode, webpKind } from '../../../../src/engines/image/webp';
+import {
+  encodeWebp,
+  encodeWebpWithInfo,
+  resetWebpSupport,
+  supportsNativeWebpEncode,
+  webpKind,
+  webpKindOfBlob,
+} from '../../../../src/engines/image/webp';
+
+/** A minimal RIFF/WEBP file holding one chunk of `id` (VP8 or VP8L), after an optional VP8X + ICCP. */
+function riffWith(id: 'VP8 ' | 'VP8L', extended = false): Uint8Array {
+  const chunk = (fourcc: string, len: number) => [
+    ...[...fourcc].map((c) => c.charCodeAt(0)),
+    len & 255,
+    0,
+    0,
+    0,
+    ...new Array(len + (len & 1)).fill(0),
+  ];
+  const body = [
+    ...[...'WEBP'].map((c) => c.charCodeAt(0)),
+    ...(extended ? [...chunk('VP8X', 10), ...chunk('ICCP', 7)] : []),
+    ...chunk(id, 6),
+  ];
+  return new Uint8Array([0x52, 0x49, 0x46, 0x46, body.length & 255, body.length >> 8, 0, 0, ...body]);
+}
 
 const proto = HTMLCanvasElement.prototype;
 const original = { toBlob: proto.toBlob, getContext: proto.getContext };
 
 /** Make canvas.toBlob produce a Blob of `typeFor(requested)`, or throw / give null. */
-function stubToBlob(typeFor: (requested: string) => string | null | 'throw') {
+function stubToBlob(typeFor: (requested: string) => string | null | 'throw', body: Uint8Array = riffWith('VP8 ')) {
   const calls: { type: string; quality: unknown; width: number; height: number }[] = [];
+  const canvases: HTMLCanvasElement[] = [];
   proto.toBlob = function (this: HTMLCanvasElement, cb: BlobCallback, type = 'image/png', quality?: unknown) {
     calls.push({ type, quality, width: this.width, height: this.height });
+    canvases.push(this);
     const out = typeFor(type);
     if (out === 'throw') throw new Error('nope');
-    queueMicrotask(() => cb(out === null ? null : new Blob([new Uint8Array([1, 2, 3])], { type: out })));
+    queueMicrotask(() => cb(out === null ? null : new Blob([body as Uint8Array<ArrayBuffer>], { type: out })));
   } as typeof proto.toBlob;
-  return calls;
+  return Object.assign(calls, { canvases });
 }
 
 const fakeImageData = { data: new Uint8ClampedArray(4 * 6), width: 3, height: 2 };
@@ -46,6 +73,8 @@ beforeEach(() => {
   resetWebpSupport();
   jsquash.encode.mockReset();
   jsquash.encode.mockResolvedValue(new Uint8Array([0x52, 0x49, 0x46, 0x46]).buffer);
+  jsquash.init.mockReset();
+  jsquash.init.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -60,7 +89,7 @@ describe('supportsNativeWebpEncode', () => {
   it('is true when a 1×1 canvas encodes to image/webp', async () => {
     const calls = stubToBlob(nativeWebp);
     expect(await supportsNativeWebpEncode()).toBe(true);
-    expect(calls).toEqual([{ type: 'image/webp', quality: undefined, width: 1, height: 1 }]);
+    expect([...calls]).toEqual([{ type: 'image/webp', quality: undefined, width: 1, height: 1 }]);
   });
 
   it('is false when the browser falls back to PNG (Safari)', async () => {
@@ -74,6 +103,12 @@ describe('supportsNativeWebpEncode', () => {
     resetWebpSupport();
     stubToBlob(() => null);
     expect(await supportsNativeWebpEncode()).toBe(false);
+  });
+
+  it('releases the probe canvas', async () => {
+    const calls = stubToBlob(nativeWebp);
+    await supportsNativeWebpEncode();
+    expect(calls.canvases[0]).toMatchObject({ width: 0, height: 0 });
   });
 
   it('checks once per page', async () => {
@@ -134,13 +169,97 @@ describe('encodeWebp', () => {
     expect(jsquash.encode).toHaveBeenLastCalledWith(fakeImageData, { quality: 0, lossless: 0 });
   });
 
-  it('rejects with a readable message when the fallback encoder cannot load', async () => {
+  it('says when the built-in encoder could not be loaded', async () => {
     stubToBlob(safariLike);
     stubContext();
-    jsquash.encode.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    jsquash.init.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(encodeWebp(canvas(), 0.8)).rejects.toThrow(
-      'This browser cannot save WebP itself, and the built-in WebP encoder could not run.',
+      'The built-in WebP encoder could not be loaded.',
     );
+    expect(jsquash.encode).not.toHaveBeenCalled();
+    // A later attempt loads it again rather than reusing the failure.
+    await expect(encodeWebp(canvas(), 0.8)).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('says when the image itself could not be encoded (for example, out of memory)', async () => {
+    stubToBlob(safariLike);
+    stubContext();
+    jsquash.encode.mockRejectedValueOnce(new RangeError('Out of memory'));
+    await expect(encodeWebp(canvas(), 0.8)).rejects.toThrow(
+      'The built-in WebP encoder could not encode this image. It may be too large for this device',
+    );
+  });
+
+  it('loads the built-in encoder once', async () => {
+    stubToBlob(safariLike);
+    stubContext();
+    await encodeWebp(canvas(), 0.8);
+    await encodeWebp(canvas(), 0.8);
+    expect(jsquash.init).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('encodeWebpWithInfo', () => {
+  it('reports the native encoder', async () => {
+    stubToBlob(nativeWebp);
+    expect((await encodeWebpWithInfo(canvas(), 0.8)).encoder).toBe('native');
+  });
+
+  it('reports the built-in encoder when the browser cannot write WebP', async () => {
+    stubToBlob(safariLike);
+    stubContext();
+    expect((await encodeWebpWithInfo(canvas(), 0.8)).encoder).toBe('wasm');
+  });
+
+  it('reports the built-in encoder when one canvas falls back although the probe said yes', async () => {
+    let first = true;
+    stubToBlob((t) => {
+      if (first) {
+        first = false;
+        return t;
+      }
+      return 'image/png';
+    });
+    stubContext();
+    expect((await encodeWebpWithInfo(canvas(), 0.5)).encoder).toBe('wasm');
+  });
+
+  it('at quality 1 keeps a lossless native WebP', async () => {
+    stubToBlob(nativeWebp, riffWith('VP8L', true));
+    const { blob, encoder } = await encodeWebpWithInfo(canvas(), 1);
+    expect(encoder).toBe('native');
+    expect(await webpKindOfBlob(blob)).toBe('lossless');
+    expect(jsquash.encode).not.toHaveBeenCalled();
+  });
+
+  it('at quality 1 re-encodes a lossy native WebP losslessly with the built-in encoder', async () => {
+    stubToBlob(nativeWebp, riffWith('VP8 ', true));
+    stubContext();
+    const { encoder } = await encodeWebpWithInfo(canvas(), 1);
+    expect(encoder).toBe('wasm');
+    expect(jsquash.encode).toHaveBeenCalledWith(fakeImageData, { quality: 100, lossless: 1 });
+  });
+});
+
+describe('webpKindOfBlob', () => {
+  it('reads the kind from the chunk headers', async () => {
+    expect(await webpKindOfBlob(new Blob([riffWith('VP8L', true) as Uint8Array<ArrayBuffer>]))).toBe('lossless');
+    expect(await webpKindOfBlob(new Blob([riffWith('VP8 ') as Uint8Array<ArrayBuffer>]))).toBe('lossy');
+    expect(await webpKindOfBlob(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])]))).toBeNull();
+  });
+
+  it('reads only the headers, not the whole file', async () => {
+    const big = new Uint8Array(riffWith('VP8L', true).length + 100_000);
+    big.set(riffWith('VP8L', true));
+    const blob = new Blob([big]);
+    const slices: number[] = [];
+    const slice = blob.slice.bind(blob);
+    blob.slice = ((a?: number, b?: number) => {
+      slices.push((b ?? blob.size) - (a ?? 0));
+      return slice(a, b);
+    }) as typeof blob.slice;
+    expect(await webpKindOfBlob(blob)).toBe('lossless');
+    expect(Math.max(...slices)).toBeLessThanOrEqual(16);
   });
 });
 
