@@ -91,49 +91,78 @@ export function readSvgSize(svgText: string): EngineResult<SvgSize> {
 
 /** A URL that leaves the file: http(s): or protocol-relative. */
 const EXTERNAL_URL = /^\s*(?:https?:|\/\/)/i;
+/** A reference that stays inside the file: a data: URL or a #fragment. */
+const LOCAL_URL = /^\s*(?:data:|#)/i;
 /** url(http…) or url(//…), as used in CSS and presentation attributes. */
 const EXTERNAL_CSS_URL = /url\(["'\s]*(?:https?:|\/\/)/i;
+/** url(…) to anything but a data: URL or a #fragment (a relative path included). */
+const NON_LOCAL_CSS_URL = /url\(\s*["']?\s*(?!data:|#)[^\s"')]/i;
 /** A CSS @import (inside a `<style>` element only; text content elsewhere is just text). */
 const IMPORT = /@import(?![\w-])/i;
 /** Elements whose href loads a resource (an `<a>` href is a link and loads nothing). */
 const LOADING_HREF = new Set(['image', 'use', 'feimage', 'font-face-uri']);
 
 /**
- * True when the SVG would load something from a web address: an `<image>`,
- * `<use>`, `<feImage>` or `<font-face-uri>` href to http(s): or `//`, an
- * `@import` or `url(http…)` in a `<style>`, or `url(http…)` in a style or
- * presentation attribute. Browsers do not load those when an SVG is drawn as
- * an image. Hyperlinks, text content and `data-*` attributes are ignored.
+ * Which references count as external:
+ * - `web`: a web address (http:, https: or //), what the PNG and ICO notices name;
+ * - `any`: anything but a data: URL or a #fragment, so a relative path or a
+ *   file: or blob: URL too. SVG to PDF removes all of these before converting.
+ */
+export type RefScope = 'web' | 'any';
+
+/** One reference that would load something from outside the SVG. */
+export type ExternalRef =
+  | { kind: 'href'; element: Element; attr: Attr }
+  | { kind: 'style'; element: Element }
+  | { kind: 'css'; element: Element; attr: Attr };
+
+const hrefIsExternal = (value: string, scope: RefScope) =>
+  scope === 'web' ? EXTERNAL_URL.test(value) : value.trim() !== '' && !LOCAL_URL.test(value);
+
+/** True when CSS text (a `<style>` or an attribute) loads something from outside in `scope`. */
+export function cssIsExternal(css: string, scope: RefScope, isStyleElement: boolean): boolean {
+  if (isStyleElement && IMPORT.test(css)) return true;
+  return (scope === 'web' ? EXTERNAL_CSS_URL : NON_LOCAL_CSS_URL).test(css);
+}
+
+/**
+ * Every reference in the SVG that would load something from outside it: an
+ * `<image>`, `<use>`, `<feImage>` or `<font-face-uri>` href, an `@import` or
+ * external `url()` in a `<style>`, or an external `url()` in a style or
+ * presentation attribute. Hyperlinks, text content and `data-*` attributes
+ * are ignored. The detection behind both hasExternalRefs and the PDF sanitizer.
+ */
+export function externalRefs(root: Element, scope: RefScope = 'web'): ExternalRef[] {
+  const found: ExternalRef[] = [];
+  for (const el of [root, ...Array.from(root.getElementsByTagName('*'))]) {
+    const name = el.localName.toLowerCase();
+    if (name === 'style' && cssIsExternal(el.textContent ?? '', scope, true)) found.push({ kind: 'style', element: el });
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.localName === 'href') {
+        if (LOADING_HREF.has(name) && hrefIsExternal(attr.value, scope)) found.push({ kind: 'href', element: el, attr });
+      } else if (!attr.name.startsWith('data-') && cssIsExternal(attr.value, scope, false)) {
+        found.push({ kind: 'css', element: el, attr });
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * True when the SVG would load something from a web address (see
+ * externalRefs). Browsers do not load those when an SVG is drawn as an image.
  * Text that is not an SVG gives false (readSvgSize reports it).
  */
 export function hasExternalRefs(svgText: string): boolean {
   const root = parseSvg(svgText);
-  if (!root) return false;
-  for (const el of [root, ...Array.from(root.getElementsByTagName('*'))]) {
-    const name = el.localName.toLowerCase();
-    if (name === 'style') {
-      const css = el.textContent ?? '';
-      if (IMPORT.test(css) || EXTERNAL_CSS_URL.test(css)) return true;
-    }
-    for (const attr of Array.from(el.attributes)) {
-      if (attr.localName === 'href') {
-        if (LOADING_HREF.has(name) && EXTERNAL_URL.test(attr.value)) return true;
-      } else if (!attr.name.startsWith('data-') && EXTERNAL_CSS_URL.test(attr.value)) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return root ? externalRefs(root).length > 0 : false;
 }
 
-/**
- * The notice for an SVG drawn at the 512 × 512 fallback size, naming why no
- * size could be read; null when the SVG has a usable size (or is invalid).
- */
-export function fallbackNotice(svgText: string): string | null {
-  const root = parseSvg(svgText);
-  if (!root || sizeOf(root).source !== 'fallback') return null;
-  const drawn = `drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+const CUSTOM_ADVICE = 'Choose Custom to set another size.';
+
+function fallbackNoticeOf(root: Element, advice: string): string | null {
+  if (sizeOf(root).source !== 'fallback') return null;
+  const drawn = `drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. ${advice}`;
   // A viewBox attribute that is present but unusable (e.g. "0 0 0 0") is named as such.
   const noViewBox = root.hasAttribute('viewBox') ? 'no usable viewBox' : 'no viewBox';
   const w = lengthPx(root.getAttribute('width'));
@@ -149,6 +178,35 @@ export function fallbackNotice(svgText: string): string | null {
   return root.hasAttribute('viewBox')
     ? `This SVG has no width or height and no usable viewBox, so it is ${drawn}`
     : `This SVG has no width, height or viewBox, so it is ${drawn}`;
+}
+
+/**
+ * The notice for an SVG drawn at the 512 × 512 fallback size, naming why no
+ * size could be read; null when the SVG has a usable size (or is invalid).
+ */
+export function fallbackNotice(svgText: string, advice = CUSTOM_ADVICE): string | null {
+  const root = parseSvg(svgText);
+  return root ? fallbackNoticeOf(root, advice) : null;
+}
+
+export type SvgInspection = {
+  /** The parsed root, for callers that go on to convert it (never attach it to the page as-is). */
+  root: SVGSVGElement;
+  size: SvgSize;
+  fallback: string | null;
+  externalRefs: Record<RefScope, boolean>;
+};
+
+/** Everything a converter needs to know about an SVG, from a single parse. */
+export function inspectSvg(svgText: string, fallbackAdvice = CUSTOM_ADVICE): EngineResult<SvgInspection> {
+  const root = parseSvg(svgText);
+  if (!root) return fail(INVALID);
+  return ok({
+    root,
+    size: sizeOf(root),
+    fallback: fallbackNoticeOf(root, fallbackAdvice),
+    externalRefs: { web: externalRefs(root, 'web').length > 0, any: externalRefs(root, 'any').length > 0 },
+  });
 }
 
 /** Scale a size and round to whole pixels (at least 1). */
