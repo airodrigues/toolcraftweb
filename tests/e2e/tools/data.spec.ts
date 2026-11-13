@@ -114,6 +114,9 @@ test.describe('data tools', () => {
     await page.goto('/yaml-to-json/');
     await page.locator(IN).fill('a: 1\nb: 2\n  c: 3');
     await expect(page.getByRole('alert').filter({ hasText: 'Line' })).toContainText('Line 3');
+    await page.locator(IN).fill('a: 1');
+    await expect(page.locator('[data-stats]')).toHaveText('1 document → JSON');
+    await expect(page.locator(OUT)).toHaveValue('{\n  "a": 1\n}');
   });
 
   test('Open file is keyboard-reachable', async ({ page }) => {

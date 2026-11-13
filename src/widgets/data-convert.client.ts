@@ -146,7 +146,7 @@ const CONVERTERS: Record<Kind, Convert> = {
     const { json, documents } = r.value;
     return {
       ok: true,
-      value: { text: json, status: documents > 1 ? `${documents} documents → JSON array` : 'Converted to JSON' },
+      value: { text: json, status: documents > 1 ? `${documents} documents → JSON array` : '1 document → JSON' },
     };
   },
 };
