@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">
+  <style>
+    @import url(https://fonts.example.com/css?family=Display);
+    text { font-family: Display, sans-serif; font-size: 32px; }
+  </style>
+  <text x="10" y="42">Hello</text>
+</svg>

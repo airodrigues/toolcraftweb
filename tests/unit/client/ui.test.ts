@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   announce,
+  bindBlobDownload,
   bindOutputActions,
   copyText,
   downloadBlob,
@@ -226,5 +227,44 @@ describe('bindOutputActions', () => {
     expect(await blobs[0]!.text()).toBe('a\nb\n');
     expect(blobs[0]!.type).toBe('text/plain;charset=utf-8');
     expect(document.getElementById('sr-live')!.textContent).toBe('Downloading computed.txt');
+  });
+});
+
+describe('bindBlobDownload', () => {
+  function mount(getBlob: () => Blob | null | Promise<Blob | null>, filename: string | (() => string) = 'logo.png') {
+    document.body.innerHTML = `
+      <div id="root"><button data-action="download">Download PNG</button></div>`;
+    const root = document.getElementById('root')!;
+    bindBlobDownload(root, { getBlob, filename });
+    return async () => {
+      root.querySelector<HTMLButtonElement>('[data-action="download"]')!.click();
+      await vi.runAllTimersAsync();
+    };
+  }
+
+  it('downloads the binary Blob unchanged under the computed name and announces it', async () => {
+    const { blobs, names } = captureDownloads();
+    const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+    const click = mount(() => Promise.resolve(png), () => 'logo.png');
+    await click();
+    expect(names).toEqual(['logo.png']);
+    expect(blobs[0]).toBe(png);
+    expect(document.getElementById('sr-live')!.textContent).toBe('Downloading logo.png');
+  });
+
+  it('says there is nothing to download when there is no Blob yet', async () => {
+    const { names } = captureDownloads();
+    const click = mount(() => null);
+    await click();
+    expect(names).toEqual([]);
+    expect(document.getElementById('toast')!.textContent).toBe('Nothing to download yet');
+  });
+
+  it('reports a failed render instead of downloading nothing', async () => {
+    const { names } = captureDownloads();
+    const click = mount(() => Promise.reject(new Error('too big')));
+    await click();
+    expect(names).toEqual([]);
+    expect(document.getElementById('toast')!.textContent).toBe('Could not create the file: too big');
   });
 });

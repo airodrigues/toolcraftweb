@@ -124,6 +124,36 @@ export function manualCopyHint(nav: NavigatorLike = navigator as NavigatorLike):
   return /Mac|macOS|iPhone|iPad|iPod/i.test(platform) ? 'press ⌘C' : 'press Ctrl+C';
 }
 
+export type BlobDownload = {
+  /**
+   * The file to save, or null when there is nothing yet. May be a promise
+   * (e.g. a render still in progress); a rejection is reported in a toast.
+   */
+  getBlob: () => Blob | null | Promise<Blob | null>;
+  /** Download file name, fixed or computed at click time. */
+  filename: string | (() => string);
+};
+
+/**
+ * Wire the `[data-action="download"]` button inside `root` to save a binary
+ * Blob (PNG, ICO, PDF…) as-is. Same wording and announcement as the text
+ * download in `bindOutputActions`.
+ */
+export function bindBlobDownload(root: ParentNode, opts: BlobDownload): void {
+  root.querySelector('[data-action="download"]')?.addEventListener('click', async () => {
+    let blob: Blob | null;
+    try {
+      blob = await opts.getBlob();
+    } catch (err) {
+      return toast(`Could not create the file: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!blob) return toast('Nothing to download yet');
+    const name = typeof opts.filename === 'function' ? opts.filename() : opts.filename;
+    downloadBlob(blob, name);
+    announce(`Downloading ${name}`);
+  });
+}
+
 export type OutputActions = {
   /** Current output text; blank text gets a "Nothing to … yet" toast. */
   getText: () => string;
