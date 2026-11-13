@@ -86,7 +86,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['aspect-ratio-calculator', 'aspect-ratio-calculator-4-3', 'px-to-rem-converter'],
+  related: ['aspect-ratio-calculator', 'aspect-ratio-calculator-4-3', 'video-bitrate-calculator', 'px-to-rem-converter'],
   updated: '2026-11-12',
 };
 

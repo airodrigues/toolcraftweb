@@ -26,6 +26,7 @@ import PxRem from './PxRem.astro';
 import Slugify from './Slugify.astro';
 import TextTransform from './TextTransform.astro';
 import Uuid from './Uuid.astro';
+import VideoBitrate from './VideoBitrate.astro';
 
 export type WidgetProps<E extends EngineId = EngineId> = {
   engine: E;
@@ -46,7 +47,7 @@ const WIDGETS = {
   'yaml-to-json': DataConvert,
   'px-rem': PxRem,
   'aspect-ratio': AspectRatio,
-  'video-bitrate': PendingWidget,
+  'video-bitrate': VideoBitrate,
   'box-shadow': PendingWidget,
   'svg-to-png': PendingWidget,
   ico: PendingWidget,

@@ -16,6 +16,17 @@ import remToPxTool from '../../../../src/data/tools/rem-to-px-converter';
 import aspectTool from '../../../../src/data/tools/aspect-ratio-calculator';
 import aspect169Tool from '../../../../src/data/tools/aspect-ratio-calculator-16-9';
 import aspect43Tool from '../../../../src/data/tools/aspect-ratio-calculator-4-3';
+import videoTool from '../../../../src/data/tools/video-bitrate-calculator';
+import {
+  CODECS,
+  RESOLUTIONS,
+  bitrateForSize,
+  describeBitrateForSize,
+  describeRecommendation,
+  fileSizeMB,
+  formatRange,
+  recommendBitrate,
+} from '../../../../src/engines/css/video-bitrate';
 
 /** "1920 × 1080" → [1920, 1080] */
 function size(cell: string): [number, number] {
@@ -131,5 +142,53 @@ describe('aspect-ratio pages', () => {
     );
     expect(describeSize({ w: 16, h: 9 }, { width: 1000 })).toContain('height rounded from 562.5');
     expect(describeSize({ w: 4, h: 3 }, { height: 1080 })).toBe('1440 × 1080 px · ratio 4:3');
+  });
+});
+
+describe('video bitrate page', () => {
+  it('example is the size → bitrate status line', () => {
+    const ex = videoTool.content.example!;
+    expect(ex.input).toBe('500 MB · 00:10:00 · 128 kbps audio');
+    expect(ex.output).toBe(describeBitrateForSize(500, 600, 128));
+  });
+
+  it('table is the whole recommendation table, per codec, from the engine', () => {
+    const t = videoTool.content.table!;
+    expect(t.headers).toEqual(['Resolution', 'Frame rate', 'H.264', 'H.265 (HEVC)', 'AV1']);
+    const expected = RESOLUTIONS.flatMap((resolution) =>
+      ([
+        ['24–30 fps', 30],
+        ['48–60 fps', 60],
+      ] as const).map(([label, fps]) => [
+        resolution,
+        label,
+        ...CODECS.map((codec) => formatRange(recommendBitrate({ resolution, fps, codec }))),
+      ]),
+    );
+    expect(t.rows).toEqual(expected);
+  });
+
+  it('figures quoted in the copy hold', () => {
+    const copy = JSON.stringify(videoTool.content);
+    // 1080p at 30 and 60 fps (FAQ), and the per-minute line the widget shows.
+    expect(formatRange(recommendBitrate({ resolution: '1080p', fps: 30, codec: 'h264' }))).toBe('8–10 Mbps');
+    expect(formatRange(recommendBitrate({ resolution: '1080p', fps: 60, codec: 'h264' }))).toBe('12–15 Mbps');
+    expect(formatRange(recommendBitrate({ resolution: '2160p', fps: 30, codec: 'h264' }))).toBe('35–45 Mbps');
+    expect(describeRecommendation({ minKbps: 8000, maxKbps: 10000 })).toContain('about 61–76 MB per minute');
+    for (const s of ['8–10 Mbps', '12–15 Mbps', '35–45 Mbps', '60.96 MB', '58.14 MB', '6538 kbps', '4557.60 MB']) {
+      expect(copy, s).toContain(s);
+    }
+    // The file-size formula example and the Windows (binary MB) figure.
+    expect(fileSizeMB(8000, 60, 128)).toBe(60.96);
+    expect(((60.96 * 1e6) / 2 ** 20).toFixed(2)).toBe('58.14');
+    expect(bitrateForSize(500, 600, 128)).toBe(6538);
+    expect(fileSizeMB(10000, 3600, 128).toFixed(2)).toBe('4557.60');
+    // "roughly 1.5 times as much" for 48–60 fps
+    for (const resolution of RESOLUTIONS) {
+      const std = recommendBitrate({ resolution, fps: 30, codec: 'h264' });
+      const high = recommendBitrate({ resolution, fps: 60, codec: 'h264' });
+      expect(high.minKbps / std.minKbps, resolution).toBeCloseTo(1.5, 1);
+      expect(high.maxKbps / std.maxKbps, resolution).toBeCloseTo(1.5, 1);
+    }
   });
 });

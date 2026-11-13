@@ -161,3 +161,95 @@ test.describe('aspect ratio calculators', () => {
     }
   });
 });
+
+test.describe('video bitrate calculator', () => {
+  const RANGE = '[data-field="range"]';
+  const DURATION = '[data-field="duration"]';
+  const AUDIO = '[data-field="audio"]';
+  const VIDEO = '[data-field="video"]';
+  const SIZE = '[data-field="size"]';
+  const STATS = '[data-panel="size"] [data-stats]';
+
+  test('1080p, 30 fps, H.264 recommends 8–10 Mbps; other picks update it', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    await page.getByRole('radio', { name: '1080p' }).check();
+    await page.getByRole('radio', { name: '30 fps' }).check();
+    await page.getByRole('radio', { name: 'H.264' }).check();
+    await expect(page.locator(RANGE)).toHaveText('8–10 Mbps');
+    await expect(page.locator('[data-field="range-detail"]')).toHaveText(
+      '8000–10000 kbps · about 61–76 MB per minute with 128 kbps audio',
+    );
+    await page.getByRole('radio', { name: '2160p' }).check();
+    await page.getByRole('radio', { name: '60 fps' }).check();
+    await page.getByRole('radio', { name: 'H.265 (HEVC)' }).check();
+    await expect(page.locator(RANGE)).toHaveText('31.8–40.8 Mbps');
+    await expect(page.locator('#sr-live')).toHaveText('Recommended: 31.8–40.8 Mbps, 31800 to 40800 kbps');
+    await expect(page.locator(RANGE)).toHaveAttribute('aria-live', 'off');
+  });
+
+  test('the bar spans the range on the 0–70 Mbps scale', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    await page.getByRole('radio', { name: '2160p' }).check();
+    await page.getByRole('radio', { name: '60 fps' }).check();
+    // 53–68 Mbps on a 70 Mbps track. Polled: the bar animates to its new place.
+    const span = async () => {
+      const track = (await page.locator('.vb-track').boundingBox())!;
+      const bar = (await page.locator('[data-field="bar"]').boundingBox())!;
+      return [(bar.x - track.x) / track.width, bar.width / track.width];
+    };
+    await expect
+      .poll(async () => (await span()).every((v, i) => Math.abs(v - [53 / 70, 15 / 70][i]!) < 0.02))
+      .toBe(true);
+  });
+
+  test('tabs follow the ARIA pattern and arrow keys switch them', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    const rec = page.getByRole('tab', { name: 'Recommended bitrate' });
+    const size = page.getByRole('tab', { name: 'File size ↔ bitrate' });
+    await expect(rec).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Recommended bitrate' })).toBeVisible();
+    await expect(page.locator(DURATION)).toBeHidden();
+    await rec.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(size).toBeFocused();
+    await expect(size).toHaveAttribute('aria-selected', 'true');
+    await expect(rec).toHaveAttribute('tabindex', '-1');
+    await expect(page.getByRole('tabpanel', { name: 'File size ↔ bitrate' })).toBeVisible();
+    await expect(page.locator(RANGE)).toBeHidden();
+    await page.keyboard.press('Home');
+    await expect(rec).toBeFocused();
+    await expect(rec).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('bitrate 8000 for 00:01:00 is 60.96 MB', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    await page.getByRole('tab', { name: 'File size ↔ bitrate' }).click();
+    await expect(page.locator(AUDIO)).toHaveValue('128');
+    await page.locator(VIDEO).fill('8000');
+    await page.locator(DURATION).fill('00:01:00');
+    await expect(page.locator(SIZE)).toHaveValue('60.96');
+    await expect(page.locator(STATS)).toHaveText('8000 kbps video + 128 kbps audio for 00:01:00 = 60.96 MB');
+    await expect(page.locator('#sr-live')).toHaveText('8000 kbps video + 128 kbps audio for 00:01:00 = 60.96 MB');
+  });
+
+  test('a file size gives the video bitrate; the audio counts', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    await page.getByRole('tab', { name: 'File size ↔ bitrate' }).click();
+    await page.locator(DURATION).fill('10:00');
+    await page.locator(SIZE).fill('500');
+    await expect(page.locator(VIDEO)).toHaveValue('6538');
+    await expect(page.locator(STATS)).toHaveText('500 MB in 00:10:00 with 128 kbps audio = 6538 kbps video (6.5 Mbps)');
+    await page.locator(AUDIO).fill('0');
+    await expect(page.locator(VIDEO)).toHaveValue('6666');
+  });
+
+  test('a bad duration is flagged', async ({ page }) => {
+    await page.goto('/video-bitrate-calculator/');
+    await page.getByRole('tab', { name: 'File size ↔ bitrate' }).click();
+    await page.locator(VIDEO).fill('8000');
+    await page.locator(DURATION).fill('00:75:00');
+    await expect(page.locator(STATS)).toHaveText('Minutes and seconds must be below 60');
+    await expect(page.locator(DURATION)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(SIZE)).toHaveValue('');
+  });
+});

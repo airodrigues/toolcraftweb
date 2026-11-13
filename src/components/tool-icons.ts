@@ -43,4 +43,7 @@ export const TOOL_ICONS: Record<string, string> = {
   // A squarer 4:3 frame, like an old monitor or a slide.
   'aspect-ratio-calculator-4-3':
     '<rect x="4.2" y="4.4" width="15.6" height="11.8" rx="1"/><path d="M8.8 19.6h6.4M12 16.2v3.4"/><path d="M7.4 13V8.2h3.4"/>',
+  // A film strip with a speed gauge needle: frames against a rate.
+  'video-bitrate-calculator':
+    '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx=".8"/><path d="M3.4 8.6h17.2M6.6 5.4v3.2M10.8 5.4v3.2M15 5.4v3.2M19.2 5.4v3.2"/><path d="M7.6 16.2a4.4 4.4 0 0 1 8.8 0"/><path d="M12 16.2l2.3-2.6"/>',
 };
