@@ -96,7 +96,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['aspect-ratio-calculator', 'box-shadow-generator', 'px-to-rem-converter'],
+  related: ['svg-to-ico', 'png-to-ico', 'aspect-ratio-calculator', 'box-shadow-generator', 'px-to-rem-converter'],
   updated: '2026-11-13',
 };
 

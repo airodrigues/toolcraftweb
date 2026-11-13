@@ -23,6 +23,7 @@ import type { EngineConfig, EngineId } from '../data/schema';
 import AspectRatio from './AspectRatio.astro';
 import BoxShadow from './BoxShadow.astro';
 import DataConvert from './DataConvert.astro';
+import Ico from './Ico.astro';
 import PendingWidget from './PendingWidget.astro';
 import PxRem from './PxRem.astro';
 import Slugify from './Slugify.astro';
@@ -53,7 +54,7 @@ const WIDGETS = {
   'video-bitrate': VideoBitrate,
   'box-shadow': BoxShadow,
   'svg-to-png': SvgToPng,
-  ico: PendingWidget,
+  ico: Ico,
   'svg-to-pdf': PendingWidget,
   'png-to-webp': PendingWidget,
   'webp-to-png': PendingWidget,

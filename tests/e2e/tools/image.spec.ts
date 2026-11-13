@@ -282,3 +282,195 @@ test.describe('Dropzone', () => {
     await expect(page.locator(STATS)).toHaveText(/^PNG 64 × 32 px · /);
   });
 });
+
+/** Click Download ICO; return the suggested name and the file bytes. */
+async function downloadIco(page: Page) {
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download ICO' }).click(),
+  ]);
+  return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) };
+}
+
+/** Each ICONDIRENTRY: width/height bytes, planes, bitCount and the PNG payload it points at. */
+function icoEntries(bytes: Buffer) {
+  const count = bytes.readUInt16LE(4);
+  return Array.from({ length: count }, (_, i) => {
+    const at = 6 + 16 * i;
+    const size = bytes.readUInt32LE(at + 8);
+    const offset = bytes.readUInt32LE(at + 12);
+    return {
+      width: bytes[at]!,
+      height: bytes[at + 1]!,
+      planes: bytes.readUInt16LE(at + 4),
+      bitCount: bytes.readUInt16LE(at + 6),
+      png: Buffer.from(bytes.subarray(offset, offset + size)),
+    };
+  });
+}
+
+const ICO_FILE = '[data-widget="ico"] input[type="file"]';
+const ICO_STATS = '[data-widget="ico"] [data-stats]';
+const STRIP = '[data-field="strip"]';
+const sizeBox = (page: Page, size: number) => page.getByRole('checkbox', { name: `${size} px`, exact: true });
+
+test.describe('PNG to ICO', () => {
+  test('photo-64.png at 16/32/64/128 warns about upscaling and downloads a 4-image ICO', async ({ page }) => {
+    await page.goto('/png-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('photo-64.png'));
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48 px · /);
+    await sizeBox(page, 48).uncheck();
+    await sizeBox(page, 64).check();
+    await sizeBox(page, 128).check();
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 64, 128 px · /);
+    await expect(page.locator(NOTICES)).toBeVisible();
+    await expect(page.locator(NOTICES)).toContainText('Your image is 64×64 — sizes above that will be upscaled.');
+    await expect(page.locator(`${STRIP} img`)).toHaveCount(4);
+
+    const { name, bytes } = await downloadIco(page);
+    expect(name).toBe('photo-64.ico');
+    expect([...bytes.subarray(0, 4)]).toEqual([0x00, 0x00, 0x01, 0x00]);
+    expect(bytes.readUInt16LE(4)).toBe(4);
+    const entries = icoEntries(bytes);
+    expect(entries.map((e) => e.width)).toEqual([16, 32, 64, 128]);
+    for (const e of entries) {
+      expect(e).toMatchObject({ height: e.width, planes: 1, bitCount: 32 });
+      expect(pngInfo(e.png)).toEqual({ signature: '89 50 4E 47', width: e.width, height: e.width });
+    }
+    // The photo is really drawn: the sky's top-left corner is opaque blue.
+    const corner = await pixel(page, entries[2]!.png, 0, 0);
+    expect(corner[2]).toBeGreaterThan(150);
+    expect(corner[3]).toBe(255);
+  });
+
+  test('no warning when every size fits inside the image', async ({ page }) => {
+    await page.goto('/png-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('photo-64.png'));
+    await sizeBox(page, 64).check();
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48, 64 px · /);
+    await expect(page.locator(NOTICES)).toBeHidden();
+  });
+
+  test('an SVG file is refused with a pointer to SVG to ICO, linked to the file input', async ({ page }) => {
+    await page.goto('/png-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(ERROR)).toHaveText(
+      '"logo-viewbox.svg" is not a PNG, JPG or WebP image. For an SVG, use the SVG to ICO converter.',
+    );
+    await expect(page.locator(ICO_FILE)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(ICO_FILE)).toHaveAccessibleDescription(/is not a PNG, JPG or WebP image/);
+  });
+
+  test('a bad file after a good one clears the preview and the download', async ({ page }) => {
+    await page.goto('/png-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('photo-64.png'));
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · /);
+    await page
+      .locator(ICO_FILE)
+      .setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3]) });
+    await expect(page.locator(ERROR)).toHaveText('"broken.png" could not be read as an image.');
+    await expect(page.locator(STRIP)).toBeHidden();
+    await expect(page.locator('[data-field="file-name"]')).toBeHidden();
+    await expect(page.locator(ICO_STATS)).toHaveText('Open or drop a PNG, JPG or WebP image');
+    await page.getByRole('button', { name: 'Download ICO' }).click();
+    await expect(page.locator('#toast')).toHaveText('Nothing to download yet');
+  });
+
+  test('the dropzone accepts exactly the formats the page names', async ({ page }) => {
+    await page.goto('/png-to-ico/');
+    const input = page.locator(ICO_FILE);
+    await expect(input).toHaveAttribute('accept', '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp');
+    await expect(input).toHaveAccessibleName('Drop a PNG, JPG or WebP image here or click to choose one');
+  });
+});
+
+test.describe('SVG to ICO', () => {
+  test('logo-viewbox.svg with the default sizes downloads a 3-image ICO', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await expect(sizeBox(page, 16)).toBeChecked();
+    await expect(sizeBox(page, 32)).toBeChecked();
+    await expect(sizeBox(page, 48)).toBeChecked();
+    await expect(sizeBox(page, 64)).not.toBeChecked();
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48 px · /);
+    await expect(page.locator(NOTICES)).toContainText('not square, so it is centred');
+
+    const { name, bytes } = await downloadIco(page);
+    expect(name).toBe('logo-viewbox.ico');
+    expect([...bytes.subarray(0, 4)]).toEqual([0x00, 0x00, 0x01, 0x00]);
+    expect(bytes.readUInt16LE(4)).toBe(3);
+    const entries = icoEntries(bytes);
+    expect(entries.map((e) => e.width)).toEqual([16, 32, 48]);
+    // 240 × 120 centred in 48 × 48: rows 12–35 hold the logo, the top rows stay transparent.
+    expect(await pixel(page, entries[2]!.png, 2, 24)).toEqual([0x1b, 0x1a, 0x17, 255]);
+    expect((await pixel(page, entries[2]!.png, 24, 2))[3]).toBe(0);
+  });
+
+  test('256 px is stored with a width byte of 0', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-sized.svg'));
+    await sizeBox(page, 256).check();
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48, 256 px · /);
+    const entries = icoEntries((await downloadIco(page)).bytes);
+    expect(entries.at(-1)!.width).toBe(0);
+    expect(pngInfo(entries.at(-1)!.png)).toMatchObject({ width: 256, height: 256 });
+  });
+
+  test('pasted SVG markup is converted and downloads as image.ico', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    const svg = readFileSync(fixture('logo-viewbox.svg'), 'utf8');
+    await page.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', text);
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      document.body.dispatchEvent(event);
+    }, svg);
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 16, 32, 48 px · /);
+    expect((await downloadIco(page)).name).toBe('image.ico');
+  });
+
+  test('unticking every size shows an error linked to the sizes', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-sized.svg'));
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · /);
+    for (const s of [16, 32, 48]) await sizeBox(page, s).uncheck();
+    await expect(page.locator(ERROR)).toHaveText('Choose at least one size for the ICO.');
+    await expect(page.locator('[data-field="sizes"]')).toHaveAttribute('aria-describedby', 'svg-to-ico-error');
+    await expect(page.locator(STRIP)).toBeHidden();
+    await page.getByRole('button', { name: 'Download ICO' }).click();
+    await expect(page.locator('#toast')).toContainText('Could not create the file');
+    await sizeBox(page, 32).check();
+    await expect(page.locator(ICO_STATS)).toHaveText(/^ICO · 32 px · /);
+    await expect(page.locator(ERROR)).toBeHidden();
+  });
+
+  test('an invalid SVG file gets a clear message and no ICO', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page
+      .locator(ICO_FILE)
+      .setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg><g></svg>') });
+    await expect(page.locator(ERROR)).toContainText('"bad.svg" is not a valid SVG');
+    await expect(page.locator(ICO_FILE)).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: 'Download ICO' }).click();
+    await expect(page.locator('#toast')).toHaveText('Nothing to download yet');
+  });
+
+  test('the result and its notices are announced', async ({ page }) => {
+    await page.goto('/svg-to-ico/');
+    await page.locator(ICO_FILE).setInputFiles(fixture('logo-sized.svg'));
+    await expect(page.locator('#sr-live')).toHaveText(
+      /^ICO · 16, 32, 48 px · .*Ready to download\. 1 notice above the preview: This image is/,
+    );
+  });
+
+  test('the preview surface starts light in the dark theme and can be switched', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tcw-theme', 'dark'));
+    await page.goto('/svg-to-ico/');
+    const preview = page.locator('[data-field="preview"]');
+    await expect(preview).toHaveAttribute('data-surface', 'light');
+    expect(await preview.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 253, 248)');
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await expect(preview).toHaveAttribute('data-surface', 'dark');
+  });
+});
