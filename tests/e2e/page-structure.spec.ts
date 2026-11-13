@@ -6,12 +6,6 @@ import { clusters } from '../../src/data/clusters';
 const SITE = 'https://toolcraftweb.com';
 
 /**
- * Internal routes linked from the footer that do not exist yet. Task 14 adds
- * these pages and deletes this constant; every other internal link must be 200.
- */
-export const PENDING_ROUTES = ['/about/', '/contact/', '/privacy/', '/terms/'] as const;
-
-/**
  * Tool slugs, read from the catalog directory. `src/data/index.ts` relies on
  * Vite's import.meta.glob, which Playwright's loader does not provide; the
  * catalog guarantees each file name equals its slug.
@@ -23,6 +17,8 @@ const TOOL_SLUGS = readdirSync(fileURLToPath(new URL('../../src/data/tools/', im
 
 const HUB_PATHS = clusters.map((c) => `/${c.id}/`);
 const TOOL_PATHS = TOOL_SLUGS.map((s) => `/${s}/`);
+/** Home and the site pages (About, Contact, Privacy, Terms). */
+const SITE_PATHS = ['/', '/about/', '/contact/', '/privacy/', '/terms/'];
 
 const TOOL_H2S = ['How to', 'Why use', 'Good to know', 'Frequently asked questions', 'Related tools'];
 
@@ -90,6 +86,26 @@ async function checkNoOverflow(page: Page, path: string) {
   }
 }
 
+for (const path of SITE_PATHS) {
+  test(`page ${path} has the page structure`, async ({ page }) => {
+    await checkCommon(page, path);
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(ogImage, `${path} og:image`).toBe(`${SITE}/og/home.png`);
+    if (path !== '/') await expect(page.locator('nav[aria-label="Breadcrumb"]')).toBeVisible();
+  });
+
+  test(`page ${path} does not overflow at 390px`, async ({ page }) => {
+    await checkNoOverflow(page, path);
+  });
+}
+
+test('the 404 page does not overflow at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/does-not-exist/');
+  const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+  expect(width.scroll).toBeLessThanOrEqual(width.viewport);
+});
+
 for (const path of HUB_PATHS) {
   test(`hub ${path} has the page structure`, async ({ page }) => {
     await checkCommon(page, path);
@@ -155,7 +171,7 @@ test('the header marks the hub as the current page, or as the section of a tool 
 
 test('every page has a unique <title>', async ({ page }) => {
   const seen = new Map<string, string>();
-  for (const path of ['/', ...HUB_PATHS, ...TOOL_PATHS]) {
+  for (const path of [...SITE_PATHS, ...HUB_PATHS, ...TOOL_PATHS]) {
     await page.goto(path);
     const title = await page.title();
     expect(seen.get(title), `${path} repeats the title of ${seen.get(title)}`).toBeUndefined();
@@ -175,17 +191,15 @@ test('the sitemap gives every tool and hub with tools a <lastmod>', async ({ req
   expect(entries.get(`${SITE}/`), 'home lastmod').toMatch(/^\d{4}-\d{2}-\d{2}/);
 });
 
-test('every internal link on tool and hub pages returns 200', async ({ page, request }) => {
-  test.setTimeout(120_000);
-  const pending = new Set<string>(PENDING_ROUTES);
+test('every internal link on every page returns 200', async ({ page, request }) => {
+  test.setTimeout(180_000);
   const links = new Set<string>();
-  for (const path of [...HUB_PATHS, ...TOOL_PATHS]) {
+  for (const path of [...SITE_PATHS, ...HUB_PATHS, ...TOOL_PATHS, '/does-not-exist/']) {
     await page.goto(path);
     const hrefs = await page.locator('a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
     for (const href of hrefs) {
       if (href.startsWith('//')) continue;
-      const clean = href.replace(/[?#].*$/, '');
-      if (!pending.has(clean)) links.add(clean);
+      links.add(href.replace(/[?#].*$/, ''));
     }
   }
   expect(links.size).toBeGreaterThan(0);
@@ -196,3 +210,45 @@ test('every internal link on tool and hub pages returns 200', async ({ page, req
   }
   expect(broken).toEqual([]);
 });
+
+/**
+ * Spec §11: every page in both themes. The theme is forced through the stored
+ * choice (localStorage['tcw-theme']), the way the toggle persists it. Each run
+ * also proves the privacy rule: every request stays on the page's own origin.
+ */
+for (const theme of ['light', 'dark'] as const) {
+  for (const path of [...SITE_PATHS, ...HUB_PATHS, ...TOOL_PATHS]) {
+    test(`${path} in the ${theme} theme loads cleanly, shows its content and makes no third-party request`, async ({
+      page,
+      baseURL,
+    }) => {
+      const origin = new URL(baseURL!).origin;
+      const errors: string[] = [];
+      const foreign: string[] = [];
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+      });
+      page.on('pageerror', (err) => errors.push(err.message));
+      page.on('request', (req) => {
+        const url = new URL(req.url());
+        if (url.protocol.startsWith('http') && url.origin !== origin) foreign.push(req.url());
+      });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('tcw-theme', t);
+        } catch {}
+      }, theme);
+
+      const response = await page.goto(path);
+      expect(response?.status(), `${path} status`).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      if (TOOL_PATHS.includes(path)) await expect(page.locator('[data-widget]').first()).toBeVisible();
+      else if (HUB_PATHS.includes(path)) await expect(page.locator('main a.tool-card').first()).toBeVisible();
+      else await expect(page.locator('main h1')).toBeVisible();
+
+      await page.waitForLoadState('networkidle');
+      expect(errors, `${path} console errors (${theme})`).toEqual([]);
+      expect(foreign, `${path} third-party requests (${theme})`).toEqual([]);
+    });
+  }
+}
