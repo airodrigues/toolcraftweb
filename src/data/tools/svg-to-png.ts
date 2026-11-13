@@ -76,7 +76,7 @@ const tool: ToolDefinition = {
       },
       {
         q: 'Why is my PNG 512 × 512 pixels?',
-        a: 'Your SVG has no width and height in pixels and no viewBox, so nothing in the file says how big it is. The tool then uses 512 × 512 px and says so in a notice. Add a viewBox to the SVG for the right proportions, or choose Custom to set another size (it stays square, as the file gives no other proportions).',
+        a: 'Your SVG has no width and height in pixels and no usable viewBox, so nothing in the file says how big it is. The tool then uses 512 × 512 px and says so in a notice. Add a viewBox to the SVG for the right proportions, or choose Custom to set another size (it stays square, as the file gives no other proportions).',
       },
       {
         q: 'Why does the text in my PNG use a different font?',

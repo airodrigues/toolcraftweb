@@ -20,8 +20,19 @@ export type RasterizeOptions = {
   background: string | null;
 };
 
-/** Load an image from a Blob through an `<img>`; the Blob URL is always revoked. */
-async function loadImg(blob: Blob): Promise<HTMLImageElement> {
+/** An image refused by a size check: its message is meant for the user as-is. */
+class ImageSizeError extends Error {}
+
+/**
+ * Load an image from a Blob through an `<img>`; the Blob URL is always
+ * revoked. `checkSize` runs at onload, when only the header has been read
+ * (natural width/height are known, pixels are not decoded yet): a message
+ * rejects with ImageSizeError before the full decode starts.
+ */
+async function loadImg(
+  blob: Blob,
+  checkSize?: (width: number, height: number) => string | null,
+): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
@@ -31,6 +42,8 @@ async function loadImg(blob: Blob): Promise<HTMLImageElement> {
       img.onerror = () => reject(new Error('load failed'));
       img.src = url;
     });
+    const tooBig = checkSize?.(img.naturalWidth, img.naturalHeight);
+    if (tooBig) throw new ImageSizeError(tooBig);
     // onload can fire before the image (and data: images embedded in an SVG)
     // is fully decoded; WebKit then draws blanks. Older browsers lack decode().
     await img.decode?.().catch(() => {});
@@ -85,19 +98,19 @@ export async function rasterizeSvg(svgText: string, opts: RasterizeOptions): Pro
 
 /**
  * Decode a PNG, JPEG or WebP file into an ImageBitmap. The image's size is
- * read first and checked against the shared canvas caps (./limits), so an
- * oversized image rejects before a huge bitmap is allocated. Rejects with a
- * readable Error; the caller must call `.close()` on the result when done.
+ * checked against the shared canvas caps (./limits) as soon as it is known,
+ * before the pixels are decoded or a bitmap is allocated, so an oversized
+ * image costs no memory. Rejects with a readable Error; the caller must call
+ * `.close()` on the result when done.
  */
 export async function loadImageFile(file: File): Promise<ImageBitmap> {
   let img: HTMLImageElement;
   try {
-    img = await loadImg(file);
-  } catch {
+    img = await loadImg(file, checkImageSize);
+  } catch (err) {
+    if (err instanceof ImageSizeError) throw new Error(err.message);
     throw new Error(`"${file.name}" could not be read as an image.`);
   }
-  const tooBig = checkImageSize(img.naturalWidth, img.naturalHeight);
-  if (tooBig) throw new Error(tooBig);
   if (typeof createImageBitmap !== 'function') {
     throw new Error('This browser cannot decode images for conversion. Try a recent version of your browser.');
   }

@@ -167,7 +167,7 @@ test.describe('SVG to PNG: state and accessibility', () => {
   test('the fallback notice names the real reason', async ({ page }) => {
     await page.goto(PAGE);
     await useCode(page, '<svg xmlns="http://www.w3.org/2000/svg" width="100"></svg>');
-    await expect(page.locator(NOTICES)).toContainText('sets only its width and has no viewBox');
+    await expect(page.locator(NOTICES)).toContainText('gives only its width in pixels and has no viewBox');
     await expect(page.locator(NOTICES)).not.toContainText('no width, height or viewBox');
   });
 

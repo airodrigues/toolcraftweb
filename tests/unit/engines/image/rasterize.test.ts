@@ -18,7 +18,11 @@ afterEach(() => {
 });
 
 /** Stub <img> loading (jsdom loads no images): every src "loads" at the given size, or errors. */
+/** What the stubs were asked to do, in order ("decode", "bitmap"). */
+let order: string[] = [];
+
 function stubImages(size: { width: number; height: number } | 'error') {
+  order = [];
   const revoked: string[] = [];
   URL.createObjectURL = vi.fn(() => 'blob:img') as typeof URL.createObjectURL;
   URL.revokeObjectURL = vi.fn((u: string) => revoked.push(u)) as typeof URL.revokeObjectURL;
@@ -28,7 +32,10 @@ function stubImages(size: { width: number; height: number } | 'error') {
     decoding = 'auto';
     onload: (() => void) | null = null;
     onerror: (() => void) | null = null;
-    decode = vi.fn(() => Promise.resolve());
+    decode = vi.fn(() => {
+      order.push('decode');
+      return Promise.resolve();
+    });
     set src(_: string) {
       queueMicrotask(() => {
         if (size === 'error') return this.onerror?.();
@@ -45,6 +52,7 @@ function stubImages(size: { width: number; height: number } | 'error') {
 function stubBitmaps() {
   const bitmaps: { width: number; height: number; close: ReturnType<typeof vi.fn> }[] = [];
   const create = vi.fn(async (img: { naturalWidth: number; naturalHeight: number }) => {
+    order.push('bitmap');
     const bmp = { width: img.naturalWidth, height: img.naturalHeight, close: vi.fn() };
     bitmaps.push(bmp);
     return bmp;
@@ -76,6 +84,7 @@ describe('loadImageFile', () => {
     expect(bmp).toMatchObject({ width: 640, height: 480 });
     expect(bitmaps).toHaveLength(1);
     expect(revoked).toEqual(['blob:img']);
+    expect(order).toEqual(['decode', 'bitmap']);
   });
 
   it('rejects an image beyond the canvas limits before creating a bitmap', async () => {
@@ -83,6 +92,8 @@ describe('loadImageFile', () => {
     const { create } = stubBitmaps();
     await expect(loadImageFile(file('huge.png'))).rejects.toThrow(/^This image is 20,000 × 20,000 px/);
     expect(create).not.toHaveBeenCalled();
+    // The size is read at onload; a full decode of the oversized image never starts.
+    expect(order).toEqual([]);
     expect(revoked).toEqual(['blob:img']);
   });
 

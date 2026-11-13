@@ -154,13 +154,26 @@ describe('fallbackNotice', () => {
       'This SVG has no width, height or viewBox, so it is drawn at 512 × 512 px. Choose Custom to set another size.',
     );
     expect(fallbackNotice(svg('width="100"'))).toBe(
-      'This SVG sets only its width and has no viewBox, so its proportions are unknown and it is drawn at 512 × 512 px. Choose Custom to set another size.',
+      'This SVG gives only its width in pixels and has no viewBox, so its proportions are unknown and it is drawn at 512 × 512 px. Choose Custom to set another size.',
     );
-    expect(fallbackNotice(svg('height="40px"'))).toMatch(/^This SVG sets only its height and has no viewBox/);
+    expect(fallbackNotice(svg('height="40px"'))).toMatch(/^This SVG gives only its height in pixels and has no viewBox,/);
     expect(fallbackNotice(svg('width="2in" height="1in"'))).toBe(
       'This SVG gives its width and height in units this tool cannot convert to pixels (such as in, mm, em or %) and has no viewBox, so it is drawn at 512 × 512 px. Choose Custom to set another size.',
     );
-    expect(fallbackNotice(svg('width="50%" height="20"'))).toMatch(/^This SVG sets only its height/);
+    // The width is set, in a unit the tool cannot convert: the notice must not say there is no width.
+    expect(fallbackNotice(svg('width="50%" height="20"'))).toMatch(/^This SVG gives only its height in pixels and/);
+  });
+
+  it('says "no usable viewBox" when a viewBox is present but unusable', () => {
+    expect(fallbackNotice(svg('viewBox="0 0 0 0"'))).toBe(
+      'This SVG has no width or height and no usable viewBox, so it is drawn at 512 × 512 px. Choose Custom to set another size.',
+    );
+    expect(fallbackNotice(svg('width="100" viewBox="0 0 0 0"'))).toMatch(
+      /^This SVG gives only its width in pixels and has no usable viewBox,/,
+    );
+    expect(fallbackNotice(svg('width="2in" height="1in" viewBox="nonsense"'))).toMatch(
+      /cannot convert to pixels \(such as in, mm, em or %\) and has no usable viewBox,/,
+    );
   });
 });
 

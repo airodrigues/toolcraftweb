@@ -133,17 +133,22 @@ export function hasExternalRefs(svgText: string): boolean {
 export function fallbackNotice(svgText: string): string | null {
   const root = parseSvg(svgText);
   if (!root || sizeOf(root).source !== 'fallback') return null;
-  const tail = `so it is drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+  const drawn = `drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+  // A viewBox attribute that is present but unusable (e.g. "0 0 0 0") is named as such.
+  const noViewBox = root.hasAttribute('viewBox') ? 'no usable viewBox' : 'no viewBox';
   const w = lengthPx(root.getAttribute('width'));
   const h = lengthPx(root.getAttribute('height'));
   if (w !== null || h !== null) {
+    // The other side may be set in a unit the tool cannot convert, so say "only … in pixels".
     const side = w !== null ? 'width' : 'height';
-    return `This SVG sets only its ${side} and has no viewBox, so its proportions are unknown and it is drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+    return `This SVG gives only its ${side} in pixels and has ${noViewBox}, so its proportions are unknown and it is ${drawn}`;
   }
   if (root.hasAttribute('width') || root.hasAttribute('height')) {
-    return `This SVG gives its width and height in units this tool cannot convert to pixels (such as in, mm, em or %) and has no viewBox, ${tail}`;
+    return `This SVG gives its width and height in units this tool cannot convert to pixels (such as in, mm, em or %) and has ${noViewBox}, so it is ${drawn}`;
   }
-  return `This SVG has no width, height or viewBox, ${tail}`;
+  return root.hasAttribute('viewBox')
+    ? `This SVG has no width or height and no usable viewBox, so it is ${drawn}`
+    : `This SVG has no width, height or viewBox, so it is ${drawn}`;
 }
 
 /** Scale a size and round to whole pixels (at least 1). */
