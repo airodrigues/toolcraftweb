@@ -6,6 +6,7 @@ import {
   MAX_OUTPUT_PIXELS,
   MAX_OUTPUT_SIDE,
   checkOutputSize,
+  fallbackNotice,
   fitToHeight,
   fitToWidth,
   hasExternalRefs,
@@ -103,6 +104,31 @@ describe('hasExternalRefs', () => {
     expect(hasExternalRefs(svg('', '<rect style="fill:url( \'https://example.com/p.svg#g\')"/>'))).toBe(true);
   });
 
+  it('flags each kind of reference that loads a resource', () => {
+    expect(hasExternalRefs(svg('', '<use href="https://example.com/sprite.svg#icon"/>'))).toBe(true);
+    expect(hasExternalRefs(svg('', '<filter id="f"><feImage href="//cdn.example.com/a.png"/></filter>'))).toBe(true);
+    expect(
+      hasExternalRefs(
+        svg('xmlns:xlink="http://www.w3.org/1999/xlink"', '<font-face><font-face-src><font-face-uri xlink:href="https://example.com/f.svg#f"/></font-face-src></font-face>'),
+      ),
+    ).toBe(true);
+    expect(hasExternalRefs(svg('', '<rect fill="url(https://example.com/p.svg#g)"/>'))).toBe(true);
+    expect(hasExternalRefs(svg('', '<style>@import "theme.css";</style>'))).toBe(true);
+    expect(hasExternalRefs(svg('', '<style>@font-face { src: url(https://example.com/f.woff2) }</style>'))).toBe(true);
+    expect(hasExternalRefs(svg('', '<style><![CDATA[ rect { fill: url("//example.com/p.svg#g") } ]]></style>'))).toBe(true);
+  });
+
+  it('ignores hyperlinks, text that mentions @import, and data-* attributes', () => {
+    expect(hasExternalRefs(svg('', '<a href="https://example.com/"><rect width="5" height="5"/></a>'))).toBe(false);
+    expect(hasExternalRefs(svg('xmlns:xlink="http://www.w3.org/1999/xlink"', '<a xlink:href="//example.com/"><text>Go</text></a>'))).toBe(false);
+    expect(hasExternalRefs(svg('', '<text>Use @import url(https://example.com/x.css) in CSS</text>'))).toBe(false);
+    expect(hasExternalRefs(svg('', '<rect data-href="https://example.com/" data-bg="url(https://example.com/a.png)"/>'))).toBe(false);
+  });
+
+  it('is false for text that is not an SVG', () => {
+    expect(hasExternalRefs('<html><img src="https://example.com/a.png"></html>')).toBe(false);
+  });
+
   it('ignores internal references and embedded data', () => {
     expect(hasExternalRefs(read('logo-viewbox.svg'))).toBe(false);
     expect(
@@ -113,6 +139,28 @@ describe('hasExternalRefs', () => {
         ),
       ),
     ).toBe(false);
+  });
+});
+
+describe('fallbackNotice', () => {
+  it('is null when the SVG has a usable size', () => {
+    expect(fallbackNotice(read('logo-viewbox.svg'))).toBeNull();
+    expect(fallbackNotice(read('logo-sized.svg'))).toBeNull();
+    expect(fallbackNotice('<html>')).toBeNull();
+  });
+
+  it('names the reason the 512 × 512 size is used', () => {
+    expect(fallbackNotice(read('no-size.svg'))).toBe(
+      'This SVG has no width, height or viewBox, so it is drawn at 512 × 512 px. Choose Custom to set another size.',
+    );
+    expect(fallbackNotice(svg('width="100"'))).toBe(
+      'This SVG sets only its width and has no viewBox, so its proportions are unknown and it is drawn at 512 × 512 px. Choose Custom to set another size.',
+    );
+    expect(fallbackNotice(svg('height="40px"'))).toMatch(/^This SVG sets only its height and has no viewBox/);
+    expect(fallbackNotice(svg('width="2in" height="1in"'))).toBe(
+      'This SVG gives its width and height in units this tool cannot convert to pixels (such as in, mm, em or %) and has no viewBox, so it is drawn at 512 × 512 px. Choose Custom to set another size.',
+    );
+    expect(fallbackNotice(svg('width="50%" height="20"'))).toMatch(/^This SVG sets only its height/);
   });
 });
 
@@ -141,6 +189,8 @@ describe('checkOutputSize', () => {
     expect(MAX_OUTPUT_PIXELS).toBe(8192 * 8192);
     expect(checkOutputSize(16385, 10)).toMatch(/16,384 px/);
     expect(checkOutputSize(16384, 8192)).toMatch(/67 megapixels/);
+    const side = Math.sqrt(MAX_OUTPUT_PIXELS).toLocaleString('en-US');
+    expect(checkOutputSize(16384, 8192)).toContain(`${side} × ${side} px`);
     expect(checkOutputSize(0, 10)).not.toBeNull();
   });
 });

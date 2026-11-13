@@ -11,10 +11,8 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
 /** Size used when an SVG has no usable width/height and no viewBox (spec §7). */
 export const FALLBACK_SIZE = 512;
 
-/** Browsers refuse canvases wider or taller than this (Chrome, Firefox and Safari all allow it). */
-export const MAX_OUTPUT_SIDE = 16384;
-/** A conservative total-area cap (8192 × 8192): larger canvases fail in some browsers, mostly on mobile. */
-export const MAX_OUTPUT_PIXELS = 8192 * 8192;
+// The canvas caps live in ./limits (shared with raster inputs); re-exported for SVG callers.
+export { MAX_OUTPUT_PIXELS, MAX_OUTPUT_SIDE, checkOutputSize } from './limits';
 
 export type Size = { width: number; height: number };
 export type SvgSize = Size & { source: 'attributes' | 'viewBox' | 'fallback' };
@@ -27,7 +25,7 @@ const INVALID = 'Not a valid SVG file';
  * draws nothing. Add it, and the xlink prefix when `xlink:` is used.
  */
 function withNamespaces(text: string): string {
-  const source = text.replace(/^﻿/, '');
+  const source = text.replace(/^\uFEFF/, '');
   const open = /<svg(?=[\s/>])[^>]*>/.exec(source);
   if (!open) return source;
   let tag = open[0];
@@ -91,17 +89,61 @@ export function readSvgSize(svgText: string): EngineResult<SvgSize> {
   return root ? ok(sizeOf(root)) : fail(INVALID);
 }
 
+/** A URL that leaves the file: http(s): or protocol-relative. */
+const EXTERNAL_URL = /^\s*(?:https?:|\/\/)/i;
+/** url(http…) or url(//…), as used in CSS and presentation attributes. */
+const EXTERNAL_CSS_URL = /url\(["'\s]*(?:https?:|\/\/)/i;
+/** A CSS @import (inside a `<style>` element only; text content elsewhere is just text). */
+const IMPORT = /@import(?![\w-])/i;
+/** Elements whose href loads a resource (an `<a>` href is a link and loads nothing). */
+const LOADING_HREF = new Set(['image', 'use', 'feimage', 'font-face-uri']);
+
 /**
- * True when the SVG points at anything outside itself: href/xlink:href to
- * http(s): or a protocol-relative URL, an @import, or url(http…) in a style.
- * Browsers do not load those when an SVG is drawn as an image.
+ * True when the SVG would load something from a web address: an `<image>`,
+ * `<use>`, `<feImage>` or `<font-face-uri>` href to http(s): or `//`, an
+ * `@import` or `url(http…)` in a `<style>`, or `url(http…)` in a style or
+ * presentation attribute. Browsers do not load those when an SVG is drawn as
+ * an image. Hyperlinks, text content and `data-*` attributes are ignored.
+ * Text that is not an SVG gives false (readSvgSize reports it).
  */
 export function hasExternalRefs(svgText: string): boolean {
-  return (
-    /\b(?:xlink:)?href\s*=\s*["']\s*(?:https?:|\/\/)/i.test(svgText) ||
-    /@import\b/i.test(svgText) ||
-    /url\(["'\s]*(?:https?:|\/\/)/i.test(svgText)
-  );
+  const root = parseSvg(svgText);
+  if (!root) return false;
+  for (const el of [root, ...Array.from(root.getElementsByTagName('*'))]) {
+    const name = el.localName.toLowerCase();
+    if (name === 'style') {
+      const css = el.textContent ?? '';
+      if (IMPORT.test(css) || EXTERNAL_CSS_URL.test(css)) return true;
+    }
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.localName === 'href') {
+        if (LOADING_HREF.has(name) && EXTERNAL_URL.test(attr.value)) return true;
+      } else if (!attr.name.startsWith('data-') && EXTERNAL_CSS_URL.test(attr.value)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The notice for an SVG drawn at the 512 × 512 fallback size, naming why no
+ * size could be read; null when the SVG has a usable size (or is invalid).
+ */
+export function fallbackNotice(svgText: string): string | null {
+  const root = parseSvg(svgText);
+  if (!root || sizeOf(root).source !== 'fallback') return null;
+  const tail = `so it is drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+  const w = lengthPx(root.getAttribute('width'));
+  const h = lengthPx(root.getAttribute('height'));
+  if (w !== null || h !== null) {
+    const side = w !== null ? 'width' : 'height';
+    return `This SVG sets only its ${side} and has no viewBox, so its proportions are unknown and it is drawn at ${FALLBACK_SIZE} × ${FALLBACK_SIZE} px. Choose Custom to set another size.`;
+  }
+  if (root.hasAttribute('width') || root.hasAttribute('height')) {
+    return `This SVG gives its width and height in units this tool cannot convert to pixels (such as in, mm, em or %) and has no viewBox, ${tail}`;
+  }
+  return `This SVG has no width, height or viewBox, ${tail}`;
 }
 
 /** Scale a size and round to whole pixels (at least 1). */
@@ -120,21 +162,6 @@ export function fitToWidth(size: Size, width: number): Size {
 /** The output size for a typed height, keeping the SVG's ratio. */
 export function fitToHeight(size: Size, height: number): Size {
   return scaleSize(size, height / size.height);
-}
-
-/** Why a canvas of this size cannot be drawn, or null when it can. */
-export function checkOutputSize(width: number, height: number): string | null {
-  const fmt = (n: number) => n.toLocaleString('en-US');
-  if (!(width >= 1 && height >= 1)) return 'Width and height must be at least 1 px.';
-  const size = `${fmt(width)} × ${fmt(height)} px`;
-  if (width > MAX_OUTPUT_SIDE || height > MAX_OUTPUT_SIDE) {
-    return `${size} is too large: browsers cannot draw an image wider or taller than ${fmt(MAX_OUTPUT_SIDE)} px. Choose a smaller scale or size.`;
-  }
-  if (width * height > MAX_OUTPUT_PIXELS) {
-    const mp = Math.round(MAX_OUTPUT_PIXELS / 1e6);
-    return `${size} is too large: this tool draws up to ${mp} megapixels (for example ${fmt(8192)} × ${fmt(8192)} px), the most browsers handle reliably. Choose a smaller scale or size.`;
-  }
-  return null;
 }
 
 /**
