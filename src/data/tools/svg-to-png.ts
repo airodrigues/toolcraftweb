@@ -96,7 +96,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['svg-to-pdf', 'svg-to-ico', 'png-to-ico', 'aspect-ratio-calculator', 'box-shadow-generator'],
+  related: ['svg-to-pdf', 'svg-to-ico', 'png-to-webp', 'png-to-ico', 'aspect-ratio-calculator'],
   updated: '2026-11-13',
 };
 

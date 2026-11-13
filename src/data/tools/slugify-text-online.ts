@@ -80,7 +80,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['remove-line-breaks-online', 'remove-extra-spaces-from-text', 'uuid-v4-generator'],
+  related: ['remove-extra-spaces-from-text', 'remove-line-breaks-online', 'uuid-v4-generator', 'yaml-to-json'],
   updated: '2026-11-12',
 };
 

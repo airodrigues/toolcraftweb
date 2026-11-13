@@ -80,7 +80,7 @@ The options run in that order, and line endings are normalised to LF. Single lin
       },
     ],
   },
-  related: ['remove-line-breaks-online', 'slugify-text-online', 'uuid-v4-generator'],
+  related: ['remove-line-breaks-online', 'slugify-text-online', 'csv-to-json', 'uuid-v4-generator'],
   updated: '2026-11-12',
 };
 

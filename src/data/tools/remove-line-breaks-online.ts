@@ -78,7 +78,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['remove-extra-spaces-from-text', 'slugify-text-online', 'uuid-v4-generator'],
+  related: ['remove-extra-spaces-from-text', 'slugify-text-online', 'csv-to-json', 'json-to-csv'],
   updated: '2026-11-12',
 };
 

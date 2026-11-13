@@ -90,7 +90,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['aspect-ratio-calculator', 'aspect-ratio-calculator-16-9', 'rem-to-px-converter'],
+  related: ['aspect-ratio-calculator', 'aspect-ratio-calculator-16-9', 'video-bitrate-calculator', 'rem-to-px-converter'],
   updated: '2026-11-12',
 };
 

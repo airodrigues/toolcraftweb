@@ -77,7 +77,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['svg-to-ico', 'svg-to-png', 'png-to-webp', 'aspect-ratio-calculator'],
+  related: ['svg-to-ico', 'png-to-webp', 'webp-to-png', 'svg-to-png'],
   updated: '2026-11-13',
 };
 

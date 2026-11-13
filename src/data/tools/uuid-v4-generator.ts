@@ -93,7 +93,7 @@ const tool: ToolDefinition = {
       },
     ],
   },
-  related: ['slugify-text-online', 'remove-line-breaks-online', 'remove-extra-spaces-from-text'],
+  related: ['slugify-text-online', 'json-to-csv', 'csv-to-json', 'yaml-to-json'],
   updated: '2026-11-12',
 };
 
