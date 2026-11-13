@@ -29,18 +29,15 @@ Work happens on branch `feat/v1-launch`. Do not commit to `main`; merging to `ma
 
 | Tasks | State |
 |---|---|
-| 1–5: scaffold, design system, catalog schema, page templates and SEO, text tools | Done |
-| Interim review of Tasks 1–5 | Done (see ledger and `interim-review.md` beside it) |
-| 6: data tools (JSON→CSV, CSV→JSON, YAML→JSON) | Done, pending review |
-| 7–9: CSS calculators, video bitrate, box-shadow | Not started |
-| 10–13: SVG→PNG, ICO, WebP, SVG→PDF | Not started |
-| 14: home, legal pages, 404, OG images | Not started |
-| 15: security headers, robots, Lighthouse CI, launch checklist | Not started |
-| 16: content review by the owner, then release | Not started |
+| 1–15: scaffold through security headers, Lighthouse CI and the launch checklist | Done, reviewed |
+| Final whole-branch review and its fix wave | Done (`final-review.md` and `final-fix-report.md` in the ledger folder) |
+| 16: content review by the owner, the launch checklist (`docs/launch-checklist.md`), then release | Pending (owner) |
 
 The background remover is deferred to a later wave (needs a licensing and bundle-weight investigation first).
 
 This table goes stale. Check `git log` and the ledger for the real state.
+
+Analytics: the Cloudflare Web Analytics beacon is rendered by `src/layouts/Base.astro` only when the build-time env var `PUBLIC_CF_BEACON_TOKEN` is set (Cloudflare Pages production). It runs with `spa: false`, which the Privacy page relies on. Local builds and tests have no token, so no beacon.
 
 ## Commands
 
