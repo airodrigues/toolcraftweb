@@ -57,8 +57,9 @@ import { SITE } from '../../config';
     Cloudflare shows us these as aggregate figures such as page views.
   </p>
   <p>
-    Settings you change after the page has loaded are not sent: the script is set up to report only the address a page
-    was opened with, not later changes to it. Cloudflare says its Web Analytics does not store query strings (the part
+    Settings you change after the page has loaded are not counted as new page views: the script is set up to report the
+    address a page was opened with, not each later change to it. It may also send a performance report when you leave
+    the page, and that report can include the page address as it is at that moment, settings included. Cloudflare says its Web Analytics does not store query strings (the part
     of an address after <code>?</code>, where those settings sit); that is Cloudflare's statement about its own
     service. Your files, the text you type or paste and the results never leave your device, and the analytics script
     never sees them.

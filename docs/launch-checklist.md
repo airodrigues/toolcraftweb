@@ -61,7 +61,7 @@ O beacon do Cloudflare Web Analytics já está no código (`src/layouts/Base.ast
 5. Conferir em produção com o DevTools aberto:
    - o HTML tem **um** `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"…","spa":false}'>` (se houver dois, a injeção automática está ligada: desligue);
    - em *Network*, filtrando `cdn-cgi/rum`, há um envio ao carregar `/px-to-rem-converter/`, e **nenhum** novo envio ao mudar o *Root font size* (a URL ganha `?base=`, mas nada é enviado);
-   - o beacon pode mandar um segundo envio (métricas de desempenho) ao trocar de aba ou sair da página: depois de mudar o *Root font size*, troque de aba, volte, e abra o *Payload* de cada envio `cdn-cgi/rum`. A URL dentro dele **não** pode conter o `?base=` alterado. Se contiver, a frase "Settings you change after the page has loaded are not sent" da `/privacy/` deixa de ser verdade: avise antes de publicar (o texto precisa mudar);
+   - o beacon pode mandar um segundo envio (métricas de desempenho) ao trocar de aba ou sair da página, e esse envio pode conter a URL já alterada (com o `?base=` novo). A `/privacy/` já diz isso, então não é bloqueante; se quiser, confira no *Payload* de cada envio `cdn-cgi/rum`;
    - o console não mostra erros de *Content Security Policy* (o CSP já libera `static.cloudflareinsights.com` para o script e `cloudflareinsights.com` para o envio).
 
 > Se um token inválido for colado (com aspas, espaços no meio etc.), o build falha com uma mensagem que cita `PUBLIC_CF_BEACON_TOKEN`.

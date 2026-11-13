@@ -82,7 +82,9 @@ test.describe('legal pages', () => {
     const main = page.locator('main');
     await expect(main).not.toContainText('nothing is sent when it does');
     await expect(main).toContainText('the page address you opened, including any settings in it');
-    await expect(main).toContainText('Settings you change after the page has loaded are not sent');
+    await expect(main).toContainText('Settings you change after the page has loaded are not counted as new page views');
+    await expect(main).toContainText('can include the page address as it is at that moment');
+    await expect(main).not.toContainText('loaded are not sent');
     await expect(main).toContainText(/Cloudflare says/);
     await expect(main.locator('time[datetime]').first()).toHaveAttribute('datetime', /^2026-11-1[3-9]/);
   });
