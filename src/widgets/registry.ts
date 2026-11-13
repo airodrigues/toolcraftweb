@@ -16,6 +16,9 @@
  * - Option groups are `<fieldset class="widget-options">` + `<legend>`.
  * - Copy/Download buttons are wired with `bindOutputActions` (src/lib/client/ui.ts);
  *   a binary file (PNG, ICO, PDF) is downloaded with `bindBlobDownload`.
+ * - A page-level paste handler leaves text-entry fields alone with
+ *   `isTextEntryTarget` (src/lib/client/paste.ts), so a paste with focus on
+ *   the dropzone, a checkbox, a radio or a slider still reaches the widget.
  *
  * Each widget task replaces its PendingWidget entry.
  */

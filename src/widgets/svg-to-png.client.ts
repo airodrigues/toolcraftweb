@@ -19,6 +19,7 @@ import {
   type Size,
   type SvgSize,
 } from '../engines/image/svg-meta';
+import { isTextEntryTarget } from '../lib/client/paste';
 import { announce, bindBlobDownload } from '../lib/client/ui';
 
 const DEBOUNCE_MS = 300;
@@ -319,8 +320,9 @@ export function mountSvgToPng(root: HTMLElement): void {
   // (Pasted files go to the dropzone; Dropzone.astro handles those.)
   document.addEventListener('paste', (e) => {
     if (e.clipboardData?.files.length) return;
-    const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+    // Leave pastes in text-entry fields (the code box included) alone; a paste
+    // on the dropzone's file input or a radio takes no text, so it is ours.
+    if (isTextEntryTarget(e.target)) return;
     const text = e.clipboardData?.getData('text/plain') ?? '';
     if (!looksLikeSvg(text)) return;
     e.preventDefault();

@@ -11,6 +11,7 @@ import { checkFileSize, outputFilename } from '../engines/image/filename';
 import { encodeIco, fitSquare, halvingSteps, upscaleWarning } from '../engines/image/ico';
 import { canvasToBlob, loadImageFile, rasterizeSvg } from '../engines/image/rasterize';
 import { FALLBACK_SIZE, hasExternalRefs, readSvgSize } from '../engines/image/svg-meta';
+import { isTextEntryTarget } from '../lib/client/paste';
 import { announce, bindBlobDownload } from '../lib/client/ui';
 
 const NOTICE_EXTERNAL =
@@ -47,13 +48,6 @@ function formatBytes(bytes: number): string {
 const isSvgFile = (file: File) => /\.svg$/i.test(file.name) || file.type === 'image/svg+xml';
 const RASTER_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const isRasterFile = (file: File) => /\.(?:png|jpe?g|webp)$/i.test(file.name) || RASTER_TYPES.has(file.type);
-
-/** Fields whose paste belongs to the field itself. */
-const TEXT_ENTRY = [
-  'textarea',
-  '[contenteditable]:not([contenteditable="false"])',
-  'input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="range"])',
-].join(', ');
 
 /** Pasted text that is SVG markup (possibly after an XML declaration, comment or doctype). */
 const looksLikeSvg = (text: string) =>
@@ -374,11 +368,10 @@ export function mountIco(root: HTMLElement): void {
   if (mode === 'svg') {
     document.addEventListener('paste', (e) => {
       if (e.clipboardData?.files.length) return;
-      const target = e.target instanceof Element ? e.target : null;
       // Leave pastes in text-entry fields alone. The dropzone's file input, the
       // size checkboxes and the surface radios take no text, so a paste there
       // (the dropzone advertises Ctrl+V) is handled here.
-      if (target?.closest(TEXT_ENTRY)) return;
+      if (isTextEntryTarget(e.target)) return;
       const text = e.clipboardData?.getData('text/plain') ?? '';
       if (!looksLikeSvg(text)) return;
       e.preventDefault();

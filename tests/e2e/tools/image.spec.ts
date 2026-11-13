@@ -270,6 +270,58 @@ test.describe('Dropzone', () => {
     await expect(page.locator(STATS)).toHaveText(/^PNG 240 × 120 px · /);
   });
 
+  for (const [where, focus] of [
+    ['the dropzone', (page: Page) => page.locator(FILE_INPUT).focus()],
+    ['a size radio', (page: Page) => page.getByRole('radio', { name: '2×' }).focus()],
+  ] as const) {
+    test(`pasting SVG markup with focus on ${where} switches to the code input`, async ({ page }) => {
+      await page.goto(PAGE);
+      await focus(page);
+      const svg = readFileSync(fixture('logo-viewbox.svg'), 'utf8');
+      // A real paste fires on the focused element and bubbles up.
+      await page.evaluate((text) => {
+        const dt = new DataTransfer();
+        dt.setData('text/plain', text);
+        const event = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'clipboardData', { value: dt });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+      }, svg);
+      await expect(page.getByRole('radio', { name: 'SVG code' })).toBeChecked();
+      await expect(page.locator(STATS)).toHaveText(/^PNG 240 × 120 px · /);
+    });
+  }
+
+  test('pasting a file with focus on a radio loads it', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.getByRole('radio', { name: '2×' }).focus();
+    const svg = readFileSync(fixture('logo-sized.svg'), 'utf8');
+    await page.evaluate((text) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([text], 'pasted.svg', { type: 'image/svg+xml' }));
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+    }, svg);
+    await expect(page.locator(STATS)).toHaveText(/^PNG 64 × 32 px · /);
+  });
+
+  test('a paste in a text field elsewhere on the page is left alone', async ({ page }) => {
+    await page.goto(PAGE);
+    await page.evaluate(() => {
+      const field = document.createElement('input');
+      field.type = 'text';
+      document.body.append(field);
+      field.focus();
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"></svg>');
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      field.dispatchEvent(event);
+    });
+    await expect(page.getByRole('radio', { name: 'SVG file' })).toBeChecked();
+    await expect(page.locator(STATS)).toHaveText('Open or drop an SVG file, or paste SVG code');
+  });
+
   test('dropping a file loads it', async ({ page }) => {
     await page.goto(PAGE);
     const svg = readFileSync(fixture('logo-sized.svg'), 'utf8');

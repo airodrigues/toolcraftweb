@@ -49,6 +49,8 @@ const { id, accept, multiple = false, label, hint } = Astro.props;
 </label>
 
 <script>
+  import { isTextEntryTarget } from '../lib/client/paste';
+
   function emit(zone: HTMLElement, list: FileList | File[] | null | undefined) {
     let files = Array.from(list ?? []);
     if (files.length === 0) return;
@@ -98,13 +100,13 @@ const { id, accept, multiple = false, label, hint } = Astro.props;
   zones.forEach(bind);
 
   // Pasting files anywhere on the page feeds the first dropzone, unless the
-  // user is pasting into a text field (that paste belongs to the field).
+  // user is pasting into a text field (that paste belongs to the field). A
+  // paste with focus on a checkbox, radio or slider is still a file paste.
   document.addEventListener('paste', (e) => {
     const zone = zones[0];
     const files = e.clipboardData?.files;
     if (!zone || !files || files.length === 0) return;
-    const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('textarea, input:not([type="file"]), [contenteditable]:not([contenteditable="false"])')) return;
+    if (isTextEntryTarget(e.target)) return;
     e.preventDefault();
     emit(zone, files);
   });
