@@ -10,7 +10,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ToolCard from '../../components/ToolCard.astro';
 import { clusters, toolsByCluster, type Cluster } from '../../data/index';
 import { renderMarkdown } from '../../lib/markdown';
-import { hubCrumbs, hubJsonLd } from '../../lib/seo/jsonld';
+import { hubCrumbs, hubJsonLd, ogPath } from '../../lib/seo/jsonld';
 
 export function getStaticPaths() {
   return clusters.map((cluster) => ({ params: { cluster: cluster.id }, props: { cluster } }));
@@ -30,6 +30,7 @@ const count = `${list.length} ${list.length === 1 ? 'tool' : 'tools'}`;
   title={cluster.seoTitle}
   description={cluster.metaDescription}
   canonicalPath={`/${cluster.id}/`}
+  ogImage={ogPath(cluster.id)}
   jsonLd={hubJsonLd(cluster, list)}
   breadcrumbs={crumbs}
 >

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeJsonLd, hubJsonLd, toolJsonLd } from '../../../src/lib/seo/jsonld';
+import { homeJsonLd, hubJsonLd, pageJsonLd, toolJsonLd } from '../../../src/lib/seo/jsonld';
 import { clusters } from '../../../src/data/clusters';
 import { makeTool } from '../data/fixtures';
 
@@ -124,5 +124,26 @@ describe('homeJsonLd', () => {
       email: 'hello@toolcraftweb.com',
       logo: 'https://toolcraftweb.com/apple-touch-icon.png',
     });
+  });
+});
+
+describe('pageJsonLd', () => {
+  const ld = pageJsonLd({ type: 'ContactPage', name: 'Contact', path: '/contact/', description: 'Get in touch.' });
+
+  it('describes a site page with its breadcrumb and the site Organization', () => {
+    expect(ld['@graph'].map((n) => (n as Node)['@type'])).toEqual(['ContactPage', 'BreadcrumbList', 'Organization']);
+    expect(byType(ld['@graph'], 'ContactPage')).toMatchObject({
+      '@id': 'https://toolcraftweb.com/contact/#page',
+      name: 'Contact',
+      url: 'https://toolcraftweb.com/contact/',
+      description: 'Get in touch.',
+      inLanguage: 'en',
+      isPartOf: { '@id': 'https://toolcraftweb.com/#website' },
+      publisher: { '@id': 'https://toolcraftweb.com/#org' },
+    });
+    expect(byType(ld['@graph'], 'BreadcrumbList').itemListElement.map((i: Node) => i.item)).toEqual([
+      'https://toolcraftweb.com/',
+      'https://toolcraftweb.com/contact/',
+    ]);
   });
 });

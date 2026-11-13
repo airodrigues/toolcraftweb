@@ -1,0 +1,87 @@
+---
+import Page from '../../layouts/Page.astro';
+import { SITE } from '../../config';
+---
+
+<Page
+  title="Privacy Policy | ToolCraftWeb"
+  description="How ToolCraftWeb handles your data: tools process files in your browser, nothing is uploaded, there are no accounts or cookies, and analytics are cookieless."
+  path="/privacy/"
+  name="Privacy"
+  kicker="Legal · Privacy"
+  heading="Privacy policy"
+  lede="The short version: your files and text never leave your device, there are no accounts and no cookies, and we count visits without tracking you."
+  updated="2026-11-13"
+>
+  <h2>Your files and text stay on your device</h2>
+  <p>
+    Every tool on {SITE.name} runs inside your browser. When you drop an image, paste JSON or type a value, the
+    conversion or calculation happens on your own computer or phone, using JavaScript and WebAssembly code that your
+    browser downloaded from this site. <strong>Your files, text and results are never uploaded</strong>, and we never
+    receive, see or store them.
+  </p>
+  <p>
+    The libraries the tools use are served from this site's own domain, not from a third-party CDN, and the fonts are
+    self-hosted. Loading a tool only downloads code; it does not send your input anywhere.
+  </p>
+
+  <h2>No accounts, no cookies</h2>
+  <ul>
+    <li>There are no user accounts, sign-ups or logins.</li>
+    <li>The site sets no cookies.</li>
+    <li>
+      Your light or dark theme choice is saved in your browser's local storage (under <code>tcw-theme</code>) so the
+      site remembers it. It stays on your device and is never sent to us.
+    </li>
+    <li>There are no ads on the site. If that ever changes, this policy will be updated before any ad appears.</li>
+  </ul>
+
+  <h2>Settings kept in the page address</h2>
+  <p>
+    A few calculators save their settings in the page address so you can bookmark or share a result: the px to rem and
+    rem to px converters add <code>?base=</code> when you change the root font size, the aspect ratio calculators add{' '}
+    <code>?w=</code>, <code>?h=</code> and <code>?ratio=</code>, and the box-shadow generator adds <code>?s=</code>
+    (the shadow layers). These hold only numbers and style values, never your files or pasted text. The address
+    changes in your browser only; nothing is sent when it does.
+  </p>
+  <p>
+    Because they are part of the address, they travel with any link you share, and they are sent to our host like any
+    other web address when that link is opened.
+  </p>
+
+  <h2>Analytics</h2>
+  <p>
+    To see which pages are visited, we use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>. It is cookieless: it does not set cookies or use local storage to identify you, and it does not
+    follow you across other websites. It reports aggregate figures such as page views, the page address, the referring
+    site, browser and device type, country and page-load performance. Its script, loaded from{' '}
+    <code>static.cloudflareinsights.com</code>, is the only script on this site that comes from another domain. It
+    never sees the contents of the tools.
+  </p>
+
+  <h2>Hosting</h2>
+  <p>
+    The site is a set of static pages served by Cloudflare Pages. Like any web host, Cloudflare processes technical
+    data such as your IP address and browser details to deliver pages and protect the site from abuse. See the{' '}
+    <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a> for how it handles that data.
+  </p>
+
+  <h2>If you email us</h2>
+  <p>
+    If you write to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, we receive your email address and whatever you
+    include in the message. We use it only to reply, do not add you to any list, and delete the conversation when it is
+    no longer needed. Please don't attach files that contain personal or confidential data.
+  </p>
+
+  <h2>Your choices</h2>
+  <p>
+    We hold no personal data from using the tools, so there is nothing to export or delete. You can clear the saved
+    theme by clearing this site's data in your browser. To ask about, or have us delete, an email conversation, write
+    to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+
+  <h2>Changes to this policy</h2>
+  <p>
+    If the way the site handles data changes, we will update this page and the date at the top before the change takes
+    effect.
+  </p>
+</Page>

@@ -14,7 +14,7 @@ export function absoluteUrl(path: string): string {
 
 export const toolPath = (slug: string) => `/${slug}/`;
 export const hubPath = (id: string) => `/${id}/`;
-/** OG image of a tool page (the endpoint arrives in Task 14). */
+/** OG image of a tool page or a hub (`slug` = tool slug or cluster id); see src/pages/og/[slug].png.ts. */
 export const ogPath = (slug: string) => `/og/${slug}.png`;
 
 const ORG_ID = `${absoluteUrl('/')}#org`;
@@ -149,6 +149,36 @@ export function homeJsonLd(): JsonLdGraph {
         email: SITE.email,
         logo: absoluteUrl('/apple-touch-icon.png'),
       },
+    ],
+  };
+}
+
+/** About, Contact, Privacy and Terms: a typed WebPage inside the WebSite, with Home › Page crumbs. */
+export function pageJsonLd(p: {
+  type: 'AboutPage' | 'ContactPage' | 'WebPage';
+  name: string;
+  path: string;
+  description: string;
+}): JsonLdGraph {
+  const url = absoluteUrl(p.path);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': p.type,
+        '@id': `${url}#page`,
+        name: p.name,
+        url,
+        description: p.description,
+        inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE.name, url: absoluteUrl('/') },
+        publisher: { '@id': ORG_ID },
+      },
+      breadcrumbList([
+        { name: 'Home', path: '/' },
+        { name: p.name, path: p.path },
+      ]),
+      organization(),
     ],
   };
 }

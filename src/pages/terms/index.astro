@@ -1,0 +1,81 @@
+---
+import Page from '../../layouts/Page.astro';
+import { SITE } from '../../config';
+---
+
+<Page
+  title="Terms of Use | ToolCraftWeb"
+  description="The terms for using ToolCraftWeb's free browser tools: provided as is without warranty, acceptable use, limits of liability and how these terms change."
+  path="/terms/"
+  name="Terms"
+  kicker="Legal · Terms"
+  heading="Terms of use"
+  lede="Plain-language terms for a set of free tools. By using the site you agree to them; if you don't, please don't use it."
+  updated="2026-11-13"
+>
+  <h2>The service</h2>
+  <p>
+    {SITE.name} ({SITE.url}) offers free web tools that convert files, reshape data and calculate CSS values. The tools
+    run in your browser; see the <a href="/privacy/">privacy policy</a> for what that means for your data. No account
+    is needed and nothing is charged.
+  </p>
+
+  <h2>Provided as is, without warranty</h2>
+  <p>
+    The tools are provided "as is" and "as available", without warranties of any kind, express or implied, including
+    fitness for a particular purpose, accuracy and non-infringement. We work to make every result correct and every
+    page describes what its tool does and where its limits are, but we do not guarantee that any output is error-free,
+    complete or suitable for your use. Check results before you rely on them, and keep your original files: the tools
+    never change them, but a conversion can lose information the target format cannot hold.
+  </p>
+  <p>The site may change, pause or remove any tool at any time, without notice.</p>
+
+  <h2>Your content</h2>
+  <p>
+    You keep all rights to the files and text you use with the tools and to the results. Because processing happens on
+    your device, we never receive your content. You are responsible for having the right to use, convert and share the
+    material you work with.
+  </p>
+
+  <h2>Acceptable use</h2>
+  <p>Please use the site lawfully and fairly. In particular, do not:</p>
+  <ul>
+    <li>use the tools to infringe someone else's copyright, trademark or other rights, or to break any law;</li>
+    <li>attempt to disrupt, overload or gain unauthorised access to the site or its hosting;</li>
+    <li>scrape or mirror the site in bulk, or present its pages or tools as your own;</li>
+    <li>use automated means to request pages at a rate that degrades the site for others.</li>
+  </ul>
+
+  <h2>Limitation of liability</h2>
+  <p>
+    To the fullest extent the law allows, {SITE.name} and the people behind it are not liable for any indirect,
+    incidental, special, consequential or punitive damages, or for any loss of data, profits, revenue or business,
+    arising from your use of, or inability to use, the site or its tools. Where liability cannot be excluded, it is
+    limited to the amount you paid to use the site, which is zero. Nothing in these terms limits liability that cannot
+    be limited by law.
+  </p>
+
+  <h2>Intellectual property</h2>
+  <p>
+    The site's text, design, logo and code are owned by {SITE.name}. The open-source libraries and typefaces it uses
+    belong to their authors and are used under their own licences, listed on the{' '}
+    <a href="/about/#licenses">About page</a>; nothing in these terms restricts the rights those licences give you.
+  </p>
+
+  <h2>Links to other sites</h2>
+  <p>
+    Some pages link to other websites, such as documentation or the projects we credit. We are not responsible for
+    their content or their privacy practices.
+  </p>
+
+  <h2>Changes and governing terms</h2>
+  <p>
+    We may update these terms; the date at the top shows the latest version, and continuing to use the site after a
+    change means you accept it. These terms are the whole agreement between you and {SITE.name} about the site. If a
+    court finds any part of them unenforceable, the rest still applies. These terms are governed by the laws of the
+    place where the site's operator is established, without regard to its conflict-of-law rules.
+  </p>
+
+  <h2>Contact</h2>
+  <p>Questions about these terms: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+</Page>
