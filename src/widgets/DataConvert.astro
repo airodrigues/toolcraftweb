@@ -85,6 +85,15 @@ const ext = mode.to.toLowerCase();
 ---
 
 <div class="widget dc" data-widget={engine}>
+  <div class="dc-source">
+    <label class="dc-link dc-file">
+      <input class="visually-hidden" type="file" id={`${slug}-file`} data-field="file" accept={mode.accept} />
+      Open file
+    </label>
+    <button type="button" class="dc-link" data-action="sample">Load sample</button>
+    <span class="dc-hint">or drop a file on the input</span>
+  </div>
+
   <div class="widget-panes">
     <div class="dc-input" data-field="drop-target">
       <CodeArea
@@ -93,21 +102,7 @@ const ext = mode.to.toLowerCase();
         label={`01 — Input (${mode.from})`}
         placeholder={mode.placeholder}
         rows={10}
-      >
-        <Fragment slot="actions">
-          <button type="button" class="dc-link" data-action="sample">Load sample</button>
-          <label class="dc-link dc-file">
-            <input
-              class="visually-hidden"
-              type="file"
-              id={`${slug}-file`}
-              data-field="file"
-              accept={mode.accept}
-            />
-            Open file
-          </label>
-        </Fragment>
-      </CodeArea>
+      />
     </div>
     <CodeArea id={`${slug}-output`} field="output" label={`02 — Output (${mode.to})`} readonly rows={10} />
   </div>
@@ -175,25 +170,42 @@ const ext = mode.to.toLowerCase();
     outline-offset: 2px;
   }
 
-  /* Text-style actions on the input's label row; 44px tall for touch. */
+  /* Where the input comes from: open a file, load the sample, or drop. */
+  .dc-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s-4);
+    margin: calc(-1 * var(--s-2)) 0 var(--s-2);
+  }
+
+  /* Text-style actions, styled like body links; 44px tall for touch. */
   .dc-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 var(--s-2);
+    padding: 0;
     background: none;
     border: 0;
-    color: var(--accent-text);
+    color: var(--ink);
     font-family: var(--font-mono);
     font-size: var(--step--1);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-line: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.25em;
     cursor: pointer;
   }
 
   .dc-link:hover {
-    color: var(--ink);
+    color: var(--accent-text);
+    text-decoration-thickness: 2.5px;
+  }
+
+  .dc-hint {
+    color: var(--muted);
+    font-size: var(--step--1);
   }
 
   .dc-link:focus-visible,

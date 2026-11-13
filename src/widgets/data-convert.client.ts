@@ -199,6 +199,14 @@ export function mountDataConvert(root: HTMLElement): void {
   let baseName = 'data';
   /** A notice about the opened file (e.g. its size), kept in front of the status. */
   let fileNotice = '';
+  /**
+   * A textarea's value turns every CRLF into LF. To keep bytes exact, the
+   * opened file's text is converted (not the textarea's copy of it) until the
+   * user edits the input, and Copy/Download use the engine's output (CSV rows
+   * end with CRLF), not the textarea's.
+   */
+  let fileText: string | undefined;
+  let result = '';
   let announceNext = false;
   let run = 0;
 
@@ -217,8 +225,9 @@ export function mountDataConvert(root: HTMLElement): void {
 
   const update = async () => {
     const id = ++run;
-    const text = input.value;
+    const text = fileText ?? input.value;
     if (text.trim() === '') {
+      result = '';
       output.value = '';
       clearError();
       hidePreview();
@@ -226,24 +235,30 @@ export function mountDataConvert(root: HTMLElement): void {
       announceNext = false;
       return;
     }
-    let result: EngineResult<Converted>;
+    let converted: EngineResult<Converted>;
     try {
-      result = await convert(text, root);
+      converted = await convert(text, root);
     } catch {
-      result = { ok: false, error: { message: 'The converter could not be loaded. Check your connection and try again.' } };
+      converted = {
+        ok: false,
+        error: { message: 'The converter could not be loaded. Check your connection and try again.' },
+      };
     }
     if (id !== run) return; // a newer input or option change superseded this run
 
-    if (!result.ok) {
+    if (!converted.ok) {
+      result = '';
       output.value = '';
       hidePreview();
-      showError(errorText(result.error));
+      showError(errorText(converted.error));
       stats.textContent = fileNotice || 'Fix the input to see the output';
     } else {
       clearError();
-      output.value = result.value.text;
-      stats.textContent = fileNotice ? `${fileNotice} · ${result.value.status}` : result.value.status;
-      const p = result.value.preview;
+      result = converted.value.text;
+      output.value = result;
+      const status = converted.value.status;
+      stats.textContent = fileNotice ? `${fileNotice} · ${status}` : status;
+      const p = converted.value.preview;
       if (preview && previewTable && previewTitle && p) {
         renderPreview(previewTable, p.headers, p.rows);
         previewTitle.textContent =
@@ -252,7 +267,7 @@ export function mountDataConvert(root: HTMLElement): void {
             : `Preview · ${plural(p.rows.length, 'row')}`;
         preview.hidden = false;
       }
-      if (announceNext) announce(`Converted to ${ext.toUpperCase()}. ${result.value.status}`);
+      if (announceNext) announce(`Converted to ${ext.toUpperCase()}. ${status}`);
     }
     announceNext = false;
   };
@@ -265,6 +280,7 @@ export function mountDataConvert(root: HTMLElement): void {
 
   input.addEventListener('input', () => {
     fileNotice = '';
+    fileText = undefined;
     clearTimeout(timer);
     timer = setTimeout(() => void update(), DEBOUNCE_MS);
   });
@@ -278,6 +294,7 @@ export function mountDataConvert(root: HTMLElement): void {
 
   root.querySelector('[data-action="sample"]')?.addEventListener('click', () => {
     input.value = SAMPLES[kind];
+    fileText = undefined;
     baseName = 'data';
     fileNotice = '';
     announceNext = true;
@@ -300,7 +317,8 @@ export function mountDataConvert(root: HTMLElement): void {
         : '';
     if (fileNotice) stats.textContent = fileNotice;
     try {
-      input.value = await file.text();
+      fileText = await file.text();
+      input.value = fileText;
     } catch {
       showError(`"${file.name}" could not be read.`);
       return;
@@ -351,7 +369,7 @@ export function mountDataConvert(root: HTMLElement): void {
   });
 
   bindOutputActions(root, {
-    getText: () => output.value,
+    getText: () => result,
     filename: () => `${baseName}.${ext}`,
     mime: MIME[ext],
     output,
