@@ -29,6 +29,7 @@ import DataConvert from './DataConvert.astro';
 import Ico from './Ico.astro';
 import PendingWidget from './PendingWidget.astro';
 import PxRem from './PxRem.astro';
+import RasterConvert from './RasterConvert.astro';
 import Slugify from './Slugify.astro';
 import SvgToPng from './SvgToPng.astro';
 import TextTransform from './TextTransform.astro';
@@ -59,8 +60,8 @@ const WIDGETS = {
   'svg-to-png': SvgToPng,
   ico: Ico,
   'svg-to-pdf': PendingWidget,
-  'png-to-webp': PendingWidget,
-  'webp-to-png': PendingWidget,
+  'png-to-webp': RasterConvert,
+  'webp-to-png': RasterConvert,
 } satisfies { [E in EngineId]: WidgetFor<E> };
 
 export function widgetFor<E extends EngineId>(engine: E): WidgetFor<E> {

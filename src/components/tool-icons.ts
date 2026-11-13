@@ -58,4 +58,10 @@ export const TOOL_ICONS: Record<string, string> = {
   // A pixel grid with an arrow down to three nested squares (one per icon size).
   'png-to-ico':
     '<rect x="3.2" y="3.2" width="7.6" height="7.6" rx=".4"/><path d="M5.7 3.2v7.6M8.3 3.2v7.6M3.2 5.7h7.6M3.2 8.3h7.6"/><path d="M7 13.4v3.2c0 .9.6 1.4 1.4 1.4h1.8M8.8 16.4l1.6 1.6-1.6 1.6"/><rect x="11.4" y="11.4" width="9.4" height="9.4" rx=".5"/><rect x="14.2" y="14.2" width="6.6" height="6.6" rx=".4"/><rect x="16.8" y="16.8" width="4" height="4" rx=".3"/>',
+  // A pixel grid with an arrow down to a rounded tile marked with a W (WebP).
+  'png-to-webp':
+    '<rect x="3.2" y="3.2" width="7.6" height="7.6" rx=".4"/><path d="M5.7 3.2v7.6M8.3 3.2v7.6M3.2 5.7h7.6M3.2 8.3h7.6"/><path d="M7 13.4v3.2c0 .9.6 1.4 1.4 1.4h1.8M8.8 16.4l1.6 1.6-1.6 1.6"/><rect x="11.6" y="11.6" width="9.2" height="9.2" rx="2.2"/><path d="M13.6 14.4l1.3 4 1.3-3 1.3 3 1.3-4"/>',
+  // The W tile with an arrow down to a pixel grid (PNG).
+  'webp-to-png':
+    '<rect x="3.2" y="3.2" width="9.2" height="9.2" rx="2.2"/><path d="M5.2 6l1.3 4 1.3-3 1.3 3 1.3-4"/><path d="M7.6 13.6v3c0 .9.6 1.4 1.4 1.4h2.4M11 16.4l1.6 1.6-1.6 1.6"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx=".4"/><path d="M15.7 13.2v7.6M18.3 13.2v7.6M13.2 15.7h7.6M13.2 18.3h7.6"/>',
 };

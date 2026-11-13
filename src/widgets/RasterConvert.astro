@@ -1,0 +1,265 @@
+---
+/**
+ * Batch raster converter (spec §7), shared by png-to-webp and webp-to-png;
+ * the direction comes from `engine`, rendered as `data-to` on the root.
+ * A multi-file Dropzone, a quality slider (WebP output only, default 80),
+ * one row per file (thumbnail, name, original → output size with % change,
+ * Download) and "Download all (.zip)" once two or more files are converted.
+ * Files are converted one at a time with a "Converting 2 of 5…" progress line.
+ * Behaviour: ./raster-convert.client.ts (fflate and jSquash load with a
+ * dynamic import() only when needed).
+ */
+import Dropzone from '../components/Dropzone.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'png-to-webp' | 'webp-to-png'>;
+
+const { engine, slug } = Astro.props;
+const toWebp = engine === 'png-to-webp';
+/** Default quality, in percent (0.8 as a 0..1 encoder quality). */
+const DEFAULT_QUALITY = 80;
+---
+
+<div class="widget raster" data-widget={engine} data-to={toWebp ? 'webp' : 'png'}>
+  {
+    toWebp ? (
+      <Dropzone
+        id={`${slug}-file`}
+        multiple
+        accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+        label="Drop PNG or JPG images here or click to choose them"
+        hint="One or more .png or .jpg files. Each one is converted to WebP."
+      />
+    ) : (
+      <Dropzone
+        id={`${slug}-file`}
+        multiple
+        accept=".webp,image/webp"
+        label="Drop WebP images here or click to choose them"
+        hint="One or more .webp files. Each one is converted to PNG."
+      />
+    )
+  }
+
+  <p class="raster-error" id={`${slug}-error`} data-field="error" hidden></p>
+  <ul class="raster-notices" data-field="notices" hidden></ul>
+
+  {
+    toWebp && (
+      <fieldset class="widget-options raster-quality">
+        <legend class="widget-options-label label-mono">Quality</legend>
+        <div class="raster-quality-row">
+          <input
+            type="range"
+            id={`${slug}-quality`}
+            min="0"
+            max="100"
+            step="1"
+            value={DEFAULT_QUALITY}
+            data-field="quality"
+            aria-label="WebP quality"
+            aria-describedby={`${slug}-quality-hint`}
+          />
+          <output class="raster-quality-value label-mono" for={`${slug}-quality`} data-field="quality-value">
+            {DEFAULT_QUALITY}
+          </output>
+        </div>
+        <p class="raster-quality-hint" id={`${slug}-quality-hint`}>
+          Lower values give smaller, lossy files. 100 asks for lossless WebP.
+        </p>
+      </fieldset>
+    )
+  }
+
+  <div class="raster-output">
+    <p class="label-mono raster-output-label">02 — Output</p>
+    <ol class="raster-rows" data-field="rows" hidden></ol>
+    <p class="raster-empty" data-field="empty">Converted files appear here.</p>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>
+      {toWebp ? 'Open or drop PNG or JPG images' : 'Open or drop WebP images'}
+    </p>
+    <div class="widget-actions" data-field="zip">
+      <button type="button" class="btn" data-action="download" hidden>Download all (.zip)</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .raster-error[hidden],
+  .raster-notices[hidden],
+  .raster-rows[hidden],
+  .raster-empty[hidden],
+  .raster :global([data-action='download'][hidden]) {
+    display: none;
+  }
+
+  .raster-error,
+  .raster-notices {
+    margin: var(--s-4) 0 0;
+    padding: var(--s-3) var(--s-4);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .raster-error {
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  .raster-notices {
+    display: grid;
+    gap: var(--s-2);
+    list-style: none;
+    border-left: 3px solid var(--muted);
+  }
+
+  .raster-quality {
+    margin-top: var(--s-4);
+  }
+
+  .raster-quality-row {
+    display: flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .raster-quality-row input[type='range'] {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    accent-color: var(--accent-text);
+  }
+
+  .raster-quality-row input[type='range']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .raster-quality-value {
+    min-width: 3ch;
+    text-align: right;
+  }
+
+  .raster-quality-hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .raster-output {
+    margin-top: var(--s-5);
+  }
+
+  .raster-output-label {
+    margin: 0 0 var(--s-3);
+  }
+
+  .raster-rows {
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .raster-rows :global(.raster-row) {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    border: 1px solid var(--muted);
+    background: var(--card);
+  }
+
+  .raster-rows :global(.raster-thumb) {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    background-color: #fffdf8;
+    background-image:
+      linear-gradient(45deg, rgba(27, 26, 23, 0.14) 25%, transparent 25%, transparent 75%, rgba(27, 26, 23, 0.14) 75%),
+      linear-gradient(45deg, rgba(27, 26, 23, 0.14) 25%, transparent 25%, transparent 75%, rgba(27, 26, 23, 0.14) 75%);
+    background-position:
+      0 0,
+      6px 6px;
+    background-size: 12px 12px;
+  }
+
+  /* No image yet (waiting, converting or failed): an empty slot, not a transparent image. */
+  .raster-rows :global(span.raster-thumb) {
+    border: 1px dashed var(--muted);
+    background: none;
+  }
+
+  .raster-rows :global(.raster-meta) {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .raster-rows :global(.raster-name) {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .raster-rows :global(.raster-detail),
+  .raster-rows :global(.raster-note) {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .raster-rows :global(.raster-row-error) {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .raster-rows :global(.raster-row[data-state='error']) {
+    border-left: 3px solid var(--accent);
+  }
+
+  @media (max-width: 479.98px) {
+    .raster-rows :global(.raster-row) {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .raster-rows :global(.raster-row .btn-ghost) {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  .raster-empty {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: 1px dashed var(--muted);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+</style>
+
+<script>
+  import { mountRasterConvert } from './raster-convert.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>(
+    '[data-widget="png-to-webp"], [data-widget="webp-to-png"]',
+  )) {
+    mountRasterConvert(root);
+  }
+</script>

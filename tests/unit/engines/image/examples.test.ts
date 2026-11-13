@@ -9,9 +9,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import pngToIco from '../../../../src/data/tools/png-to-ico';
+import pngToWebp from '../../../../src/data/tools/png-to-webp';
 import tool from '../../../../src/data/tools/svg-to-png';
 import svgToIco from '../../../../src/data/tools/svg-to-ico';
-import { LARGE_FILE_BYTES } from '../../../../src/engines/image/filename';
+import webpToPng from '../../../../src/data/tools/webp-to-png';
+import { formatBytes, sizeChange } from '../../../../src/engines/image/bytes';
+import { LARGE_FILE_BYTES, ZIP_NAME, outputFilename, uniqueNames } from '../../../../src/engines/image/filename';
 import { DEFAULT_ICO_SIZES, ICO_SIZES, encodeIco, upscaleWarning } from '../../../../src/engines/image/ico';
 import {
   FALLBACK_SIZE,
@@ -103,5 +106,69 @@ describe('svg-to-ico and png-to-ico pages', () => {
     expect(pngToIco.seo.metaDescription).toContain('PNG, JPG or WebP');
     expect(copyOf(pngToIco)).toContain('reads PNG, JPG and WebP images');
     expect(copyOf(pngToIco)).not.toMatch(/\b(?:GIF|BMP|AVIF|TIFF|HEIC)\b/);
+  });
+});
+
+describe('png-to-webp and webp-to-png pages', () => {
+  const copyOf = (t: typeof pngToWebp) =>
+    [t.seo.metaDescription, t.seo.tagline, t.content.details, ...t.content.howTo, ...t.content.faqs.map((f) => f.a)].join(
+      '\n',
+    );
+  const widget = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../../../../src/widgets/RasterConvert.astro'),
+    'utf8',
+  );
+  const client = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../../../../src/widgets/raster-convert.client.ts'),
+    'utf8',
+  );
+
+  it('png-to-webp example: the names in the zip are what the engine gives', () => {
+    const { example } = pngToWebp.content;
+    expect(example?.outputLabel).toBe(`In ${ZIP_NAME}`);
+    const inputs = example!.input.split('\n');
+    expect(example?.output).toBe(uniqueNames(inputs.map((n) => outputFilename(n, 'webp'))).join('\n'));
+  });
+
+  it('webp-to-png example: the row is what the engine formats', () => {
+    const { example } = webpToPng.content;
+    const [before, after] = [48 * 1024, 120 * 1024];
+    expect(example?.inputLabel).toBe('A 48 KB WebP');
+    expect(example?.outputLabel).toBe('Its row after converting to a 120 KB PNG');
+    expect(example?.output).toBe(
+      `${example!.input} → ${outputFilename(example!.input, 'png')}\n${formatBytes(before)} → ${formatBytes(after)} (${sizeChange(before, after)})`,
+    );
+  });
+
+  it('the duplicate names in the copy match uniqueNames', () => {
+    expect(copyOf(pngToWebp)).toContain(uniqueNames(['photo.webp', 'photo.webp']).join(' and '));
+    expect(copyOf(webpToPng)).toContain(uniqueNames(['banner.png', 'banner.png']).join(' and '));
+  });
+
+  it('the default quality in the copy is the slider default (0.8 → 80)', () => {
+    expect(widget).toContain('const DEFAULT_QUALITY = 80;');
+    expect(copyOf(pngToWebp)).toContain('It starts at 80');
+  });
+
+  it('the progress text in the copy is the one the widget shows', () => {
+    expect(client).toContain('`Converting ${i + 1} of ${total}…`');
+    for (const t of [pngToWebp, webpToPng]) expect(copyOf(t)).toContain('"Converting 2 of 5…"');
+  });
+
+  it('the limits match the engine', () => {
+    for (const t of [pngToWebp, webpToPng]) {
+      expect(copyOf(t)).toContain(`${fmt(MAX_OUTPUT_SIDE)} px on a side`);
+      expect(copyOf(t)).toContain(`${Math.round(MAX_OUTPUT_PIXELS / 1e6)} megapixels`);
+      expect(copyOf(t)).toContain(`${LARGE_FILE_BYTES / 1024 / 1024} MB`);
+    }
+  });
+
+  it('each page names the formats its dropzone accepts, and only those', () => {
+    const accepts = [...widget.matchAll(/accept="([^"]*)"/g)].map((m) => m[1]);
+    expect(accepts).toEqual(['.png,.jpg,.jpeg,image/png,image/jpeg', '.webp,image/webp']);
+    expect(pngToWebp.seo.metaDescription).toContain('PNG and JPG images');
+    expect(copyOf(pngToWebp)).toContain('reads PNG and JPG images');
+    expect(webpToPng.content.howTo[0]).toContain('.webp files');
+    for (const t of [pngToWebp, webpToPng]) expect(copyOf(t)).not.toMatch(/\b(?:GIF|BMP|AVIF|TIFF|HEIC)\b/);
   });
 });

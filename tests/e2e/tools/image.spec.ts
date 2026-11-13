@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
 
 const PAGE = '/svg-to-png/';
 const fixture = (name: string) => fileURLToPath(new URL(`../../fixtures/${name}`, import.meta.url));
@@ -28,11 +29,17 @@ function pngInfo(bytes: Buffer) {
   };
 }
 
-/** RGBA of one pixel of a PNG, decoded by the page's own browser. */
-async function pixel(page: Page, bytes: Buffer, x: number, y: number): Promise<number[]> {
+/** RGBA of one pixel of a PNG (or of `mime`), decoded by the page's own browser. */
+async function pixel(
+  page: Page,
+  bytes: Buffer | Uint8Array,
+  x: number,
+  y: number,
+  mime = 'image/png',
+): Promise<number[]> {
   return page.evaluate(
-    async ({ b64, x, y }) => {
-      const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+    async ({ b64, x, y, mime }) => {
+      const blob = await (await fetch(`data:${mime};base64,${b64}`)).blob();
       const bmp = await createImageBitmap(blob);
       const c = document.createElement('canvas');
       c.width = bmp.width;
@@ -41,7 +48,7 @@ async function pixel(page: Page, bytes: Buffer, x: number, y: number): Promise<n
       ctx.drawImage(bmp, 0, 0);
       return Array.from(ctx.getImageData(x, y, 1, 1).data);
     },
-    { b64: bytes.toString('base64'), x, y },
+    { b64: Buffer.from(bytes).toString('base64'), x, y, mime },
   );
 }
 
@@ -586,5 +593,359 @@ test.describe('SVG to ICO', () => {
     expect(await preview.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 253, 248)');
     await page.getByRole('radio', { name: 'Dark' }).check();
     await expect(preview).toHaveAttribute('data-surface', 'dark');
+  });
+});
+
+/** Click a download button; return the suggested name and the file bytes. */
+async function save(page: Page, button: Locator) {
+  const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
+  return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) };
+}
+
+const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+
+/** The RIFF chunk ids of a WebP after the 12-byte header (VP8X, ICCP, ALPH, VP8 , VP8L…). */
+function webpChunks(bytes: Uint8Array): string[] {
+  const ids: string[] = [];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 12; at + 8 <= bytes.length; ) {
+    ids.push(ascii(bytes, at, at + 4));
+    const len = view.getUint32(at + 4, true);
+    at += 8 + len + (len & 1);
+  }
+  return ids;
+}
+
+function expectWebp(bytes: Uint8Array) {
+  expect(ascii(bytes, 0, 4)).toBe('RIFF');
+  expect(ascii(bytes, 8, 12)).toBe('WEBP');
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** Make this page's canvas refuse WebP the way Safari does (toBlob gives a PNG instead). */
+async function actLikeSafari(page: Page) {
+  await page.addInitScript(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (cb: BlobCallback, type?: string, quality?: number) {
+      return toBlob.call(this, cb, type === 'image/webp' ? 'image/png' : type, quality);
+    };
+  });
+}
+
+/** A real JPEG, made by the page's own browser. */
+async function jpegBuffer(page: Page): Promise<Buffer> {
+  const b64 = await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 20;
+    c.height = 10;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#336699';
+    ctx.fillRect(0, 0, 20, 10);
+    const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.9));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return btoa(String.fromCharCode(...bytes));
+  });
+  return Buffer.from(b64, 'base64');
+}
+
+const rcFile = (engine: string) => `[data-widget="${engine}"] input[type="file"]`;
+const rcStats = (engine: string) => `[data-widget="${engine}"] [data-stats]`;
+const ROWS = '[data-field="rows"] > li';
+const zipButton = (page: Page) => page.getByRole('button', { name: 'Download all (.zip)' });
+
+test.describe('PNG to WebP', () => {
+  const W = 'png-to-webp';
+
+  test('sample.png converts to a WebP that starts with RIFF…WEBP and keeps transparency', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · 152 B → .+$/);
+    const row = page.locator(ROWS);
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.raster-name')).toHaveText('sample.png → sample.webp');
+    await expect(row.locator('.raster-detail')).toHaveText(/^152 B → [\d,.]+ (?:B|KB) \((?:[+−]\d+|0)%\) · lossy$/);
+    await expect(zipButton(page)).toBeHidden();
+
+    const { name, bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expect(name).toBe('sample.webp');
+    expectWebp(bytes);
+    expect(webpChunks(bytes)).toContain('VP8 ');
+    // The orange half is drawn; the right half stays transparent.
+    const orange = await pixel(page, bytes, 8, 16, 'image/webp');
+    expect(orange[3]).toBe(255);
+    expect(orange[0]).toBeGreaterThan(200);
+    expect((await pixel(page, bytes, 30, 20, 'image/webp'))[3]).toBe(0);
+  });
+
+  test('two files: a row each, and Download all gives a PK zip with de-duplicated names', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    const png = readFileSync(fixture('sample.png'));
+    await page.locator(rcFile(W)).setInputFiles([
+      { name: 'sample.png', mimeType: 'image/png', buffer: png },
+      { name: 'sample.png', mimeType: 'image/png', buffer: png },
+    ]);
+    await expect(page.locator(rcStats(W))).toHaveText(/^2 files converted · 304 B → /);
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText([
+      'sample.png → sample.webp',
+      'sample.png → sample (2).webp',
+    ]);
+    await expect(zipButton(page)).toBeVisible();
+    const { name, bytes } = await save(page, zipButton(page));
+    expect(name).toBe('toolcraftweb-converted.zip');
+    expect(ascii(bytes, 0, 2)).toBe('PK');
+    const files = unzipSync(new Uint8Array(bytes));
+    expect(Object.keys(files)).toEqual(['sample.webp', 'sample (2).webp']);
+    for (const data of Object.values(files)) expectWebp(data);
+  });
+
+  test('quality 100 gives a lossless WebP; the slider re-converts the list', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    const slider = page.getByRole('slider', { name: 'WebP quality' });
+    await expect(slider).toHaveValue('80');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossy$/);
+    await slider.fill('100');
+    await expect(page.locator('[data-field="quality-value"]')).toHaveText('100');
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossless$/);
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expect(webpChunks(bytes)).toContain('VP8L');
+    expect(await pixel(page, bytes, 37, 5, 'image/webp')).toEqual([0x1b, 0x1a, 0x17, 255]);
+    expect(await pixel(page, bytes, 8, 16, 'image/webp')).toEqual([0xe4, 0x57, 0x2e, 255]);
+  });
+
+  test('where the browser cannot save WebP, the built-in encoder does it from this site', async ({ page }) => {
+    await actLikeSafari(page);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /, { timeout: 20_000 });
+    await expect(page.locator(NOTICES)).toContainText('This browser cannot save WebP itself');
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossy$/);
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expectWebp(bytes);
+    expect(webpChunks(bytes)).toContain('VP8 ');
+    expect((await pixel(page, bytes, 30, 20, 'image/webp'))[3]).toBe(0);
+    // The encoder's WebAssembly came from this site; nothing else was contacted.
+    expect(requests.some((u) => /\/_astro\/webp_enc(?:_simd)?\.[\w-]+\.wasm$/.test(u))).toBe(true);
+    expect(requests.filter((u) => !u.startsWith('http://localhost:4321/') && !/^(?:data|blob):/.test(u))).toEqual([]);
+
+    // Quality 100 asks the built-in encoder for lossless too.
+    await page.getByRole('slider', { name: 'WebP quality' }).fill('100');
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/ · lossless$/, { timeout: 20_000 });
+    const lossless = await save(page, page.getByRole('button', { name: 'Download sample.webp' }));
+    expect(webpChunks(lossless.bytes)).toContain('VP8L');
+    expect(await pixel(page, lossless.bytes, 8, 16, 'image/webp')).toEqual([0xe4, 0x57, 0x2e, 255]);
+  });
+
+  test('with the native encoder: no fallback notice, no WebAssembly and no zip code loaded', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /);
+    await expect(page.locator(NOTICES)).toBeHidden();
+    expect(requests.filter((u) => /\.wasm$|webp_enc|\/encode\.|\/zip\./.test(u))).toEqual([]);
+  });
+
+  test('a JPG is converted too', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    const jpg = await jpegBuffer(page);
+    await page.locator(rcFile(W)).setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpg });
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText('photo.jpg → photo.webp');
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download photo.webp' }));
+    expectWebp(bytes);
+  });
+
+  test('an animated PNG gives its first frame', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('animated.png'));
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download animated.webp' }));
+    const [r, g, b] = await pixel(page, bytes, 8, 8, 'image/webp');
+    expect(r).toBeGreaterThan(200);
+    expect(g! + b!).toBeLessThan(60);
+  });
+
+  test('a WebP is refused with a pointer to WebP to PNG; the error is linked to the file input', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.webp'));
+    await expect(page.locator(`${ROWS} .raster-row-error`)).toHaveText(
+      '"sample.webp" is not a PNG or JPG image. To turn a WebP into a PNG, use the WebP to PNG converter.',
+    );
+    await expect(page.locator(ERROR)).toHaveText("None of the files could be converted. Each file's problem is shown below.");
+    await expect(page.locator(rcFile(W))).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(rcFile(W))).toHaveAccessibleDescription(/None of the files could be converted/);
+    await expect(page.locator(rcStats(W))).toHaveText('1 file could not be converted');
+    await expect(page.getByRole('button', { name: /^Download / })).toHaveCount(0);
+  });
+
+  test('one bad file does not stop the rest, and gets its own error', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles([
+      { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3]) },
+      { name: 'sample.png', mimeType: 'image/png', buffer: readFileSync(fixture('sample.png')) },
+    ]);
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 of 2 files converted · .* · 1 failed$/);
+    await expect(page.locator(`${ROWS}[data-state="error"] .raster-row-error`)).toHaveText(
+      '"broken.png" could not be read as an image.',
+    );
+    await expect(page.locator(`${ROWS}[data-state="done"]`)).toHaveCount(1);
+    await expect(page.locator(rcFile(W))).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator(ERROR)).toBeHidden();
+    await expect(zipButton(page)).toBeHidden();
+    await expect(page.locator('#sr-live')).toHaveText(
+      /^1 of 2 files converted · .* · 1 failed\. Ready to download\. "broken\.png" could not be read as an image\.$/,
+    );
+  });
+
+  test('new files replace the list and free the old thumbnails', async ({ page }) => {
+    await page.addInitScript(() => {
+      const revoked: string[] = [];
+      (window as unknown as { revoked: string[] }).revoked = revoked;
+      const revoke = URL.revokeObjectURL.bind(URL);
+      URL.revokeObjectURL = (u: string) => {
+        revoked.push(u);
+        revoke(u);
+      };
+    });
+    await page.goto('/png-to-webp/');
+    const png = readFileSync(fixture('sample.png'));
+    await page.locator(rcFile(W)).setInputFiles([
+      { name: 'one.png', mimeType: 'image/png', buffer: png },
+      { name: 'two.png', mimeType: 'image/png', buffer: png },
+    ]);
+    await expect(page.locator(rcStats(W))).toHaveText(/^2 files converted/);
+    const thumbs = await page
+      .locator(`${ROWS} img`)
+      .evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src));
+    expect(thumbs).toHaveLength(2);
+    await page.locator(rcFile(W)).setInputFiles({ name: 'three.png', mimeType: 'image/png', buffer: png });
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted/);
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText(['three.png → three.webp']);
+    const revoked = await page.evaluate(() => (window as unknown as { revoked: string[] }).revoked);
+    for (const url of thumbs) expect(revoked).toContain(url);
+  });
+
+  test('files dropped while a batch runs cancel it; only the new files are listed', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    const png = readFileSync(fixture('sample.png'));
+    const many = Array.from({ length: 6 }, (_, i) => ({ name: `old-${i}.png`, mimeType: 'image/png', buffer: png }));
+    await page.locator(rcFile(W)).setInputFiles(many);
+    await page.locator(rcFile(W)).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: png });
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted/);
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText(['new.png → new.webp']);
+  });
+
+  test('a batch held mid-run shows its progress, and new files cancel it cleanly', async ({ page }) => {
+    // Hold the fallback encoder's WebAssembly so the first batch stops inside file 1.
+    await actLikeSafari(page);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/*.wasm', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/png-to-webp/');
+    const png = readFileSync(fixture('sample.png'));
+    const old = ['a.png', 'b.png', 'c.png'].map((name) => ({ name, mimeType: 'image/png', buffer: png }));
+    await page.locator(rcFile(W)).setInputFiles(old);
+    await expect(page.locator(rcStats(W))).toHaveText('Converting 1 of 3…');
+    await expect(page.locator(`${ROWS}`).first()).toHaveAttribute('data-state', 'converting');
+    await expect(page.locator(`${ROWS}[data-state="waiting"]`)).toHaveCount(2);
+
+    await page.locator(rcFile(W)).setInputFiles({ name: 'new.png', mimeType: 'image/png', buffer: png });
+    release();
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /, { timeout: 20_000 });
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText(['new.png → new.webp']);
+    // The cancelled batch never paints over the new list.
+    await page.waitForTimeout(300);
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText(['new.png → new.webp']);
+    await expect(page.locator(rcStats(W))).toHaveText(/^1 file converted · /);
+  });
+
+  test('pasting a file with focus on the quality slider converts it', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.getByRole('slider', { name: 'WebP quality' }).focus();
+    const b64 = readFileSync(fixture('sample.png')).toString('base64');
+    await page.evaluate(async (data) => {
+      const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], 'pasted.png', { type: 'image/png' }));
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+    }, b64);
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText('pasted.png → pasted.webp');
+  });
+
+  test('the dropzone accepts exactly PNG and JPG, several at once', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    const input = page.locator(rcFile(W));
+    await expect(input).toHaveAttribute('accept', '.png,.jpg,.jpeg,image/png,image/jpeg');
+    await expect(input).toHaveJSProperty('multiple', true);
+    await expect(input).toHaveAccessibleName('Drop PNG or JPG images here or click to choose them');
+  });
+
+  test('the result is announced', async ({ page }) => {
+    await page.goto('/png-to-webp/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator('#sr-live')).toHaveText(
+      /^1 file converted · 152 B → .*\. Ready to download sample\.webp\.$/,
+    );
+  });
+});
+
+test.describe('WebP to PNG', () => {
+  const W = 'webp-to-png';
+
+  test('sample.webp converts to a PNG with the PNG signature and the same pixels', async ({ page }) => {
+    await page.goto('/webp-to-png/');
+    await expect(page.getByRole('slider')).toHaveCount(0);
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.webp'));
+    await expect(page.locator(`${ROWS} .raster-name`)).toHaveText('sample.webp → sample.png');
+    await expect(page.locator(`${ROWS} .raster-detail`)).toHaveText(/^48 B → [\d,.]+ (?:B|KB) \(\+\d+%\)$/);
+    const { name, bytes } = await save(page, page.getByRole('button', { name: 'Download sample.png' }));
+    expect(name).toBe('sample.png');
+    expect([...bytes.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
+    expect(pngInfo(bytes)).toMatchObject({ width: 40, height: 24 });
+    expect(await pixel(page, bytes, 5, 5)).toEqual([0x2e, 0x8b, 0x8b, 255]);
+    expect((await pixel(page, bytes, 5, 20))[3]).toBe(0);
+  });
+
+  test('an animated WebP gives a PNG of its first frame', async ({ page }) => {
+    await page.goto('/webp-to-png/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('animated.webp'));
+    const { bytes } = await save(page, page.getByRole('button', { name: 'Download animated.png' }));
+    expect(await pixel(page, bytes, 8, 8)).toEqual([255, 0, 0, 255]);
+  });
+
+  test('two files download as a PK zip of PNGs', async ({ page }) => {
+    await page.goto('/webp-to-png/');
+    await page.locator(rcFile(W)).setInputFiles([fixture('sample.webp'), fixture('animated.webp')]);
+    await expect(page.locator(rcStats(W))).toHaveText(/^2 files converted · /);
+    const { name, bytes } = await save(page, zipButton(page));
+    expect(name).toBe('toolcraftweb-converted.zip');
+    expect(ascii(bytes, 0, 2)).toBe('PK');
+    const files = unzipSync(new Uint8Array(bytes));
+    expect(Object.keys(files)).toEqual(['sample.png', 'animated.png']);
+    for (const data of Object.values(files)) expect([...data.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
+  });
+
+  test('a PNG is refused with a pointer to PNG to WebP', async ({ page }) => {
+    await page.goto('/webp-to-png/');
+    await page.locator(rcFile(W)).setInputFiles(fixture('sample.png'));
+    await expect(page.locator(`${ROWS} .raster-row-error`)).toHaveText(
+      '"sample.png" is not a WebP image. To turn a PNG or JPG into a WebP, use the PNG to WebP converter.',
+    );
+    await expect(page.locator(rcFile(W))).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('the dropzone accepts exactly WebP, several at once', async ({ page }) => {
+    await page.goto('/webp-to-png/');
+    const input = page.locator(rcFile(W));
+    await expect(input).toHaveAttribute('accept', '.webp,image/webp');
+    await expect(input).toHaveJSProperty('multiple', true);
+    await expect(input).toHaveAccessibleName('Drop WebP images here or click to choose them');
   });
 });
