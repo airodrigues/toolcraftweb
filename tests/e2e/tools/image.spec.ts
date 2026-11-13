@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
@@ -1026,5 +1027,172 @@ test.describe('WebP to PNG', () => {
     await expect(input).toHaveAttribute('accept', '.webp,image/webp');
     await expect(input).toHaveJSProperty('multiple', true);
     await expect(input).toHaveAccessibleName('Drop WebP images here or click to choose them');
+  });
+});
+
+test.describe('SVG to PDF', () => {
+  const PDF_PAGE = '/svg-to-pdf/';
+  const PDF_STATS = '[data-widget="svg-to-pdf"] [data-stats]';
+  const PDF_FILE_INPUT = '[data-widget="svg-to-pdf"] input[type="file"]';
+  const PDF_LIBS = /\/_astro\/(?:jspdf|svg2pdf)[.\w-]*\.js$/;
+
+  async function downloadPdf(page: Page) {
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download PDF' }).click(),
+    ]);
+    const bytes = readFileSync((await file.path())!);
+    return { name: file.suggestedFilename(), text: bytes.toString('latin1'), bytes };
+  }
+
+  /** The decompressed content of every FlateDecode stream in the PDF. */
+  function streams(bytes: Buffer): string {
+    const out: string[] = [];
+    const text = bytes.toString('latin1');
+    for (const m of text.matchAll(/stream\r?\n/g)) {
+      const start = m.index! + m[0].length;
+      const end = text.indexOf('endstream', start);
+      try {
+        out.push(inflateSync(bytes.subarray(start, end)).toString('latin1'));
+      } catch {
+        // not compressed, or not a stream we need
+      }
+    }
+    return out.join('\n');
+  }
+
+  /** The first page's MediaBox as numbers. */
+  const mediaBox = (pdf: string) =>
+    /\/MediaBox\s*\[([^\]]+)\]/.exec(pdf)![1]!.trim().split(/\s+/).map(Number);
+
+  /** Every request that is not for this site, a data: URL or a blob: URL. */
+  function offOrigin(page: Page) {
+    const urls: string[] = [];
+    page.on('request', (r) => {
+      const url = r.url();
+      if (!url.startsWith('http://localhost:4321/') && !/^(?:data|blob):/.test(url)) urls.push(url);
+    });
+    return urls;
+  }
+
+  test('logo-viewbox.svg downloads as a vector PDF named after it', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.goto(PDF_PAGE);
+    // The PDF libraries load on the first conversion, not with the page.
+    expect(requests.filter((u) => PDF_LIBS.test(u))).toEqual([]);
+
+    await page.locator(PDF_FILE_INPUT).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · 180 × 90 pt · /);
+    const { name, text, bytes } = await downloadPdf(page);
+    expect(name).toBe('logo-viewbox.pdf');
+    // The drawing is there as vector operators: the #e4572e square is filled with its own colour.
+    const ops = streams(bytes);
+    expect(ops).toMatch(/^0\.89 0\.34 0\.18 rg$/m);
+    expect(ops).toMatch(/ (?:re|c|l)\b/);
+    expect(text.startsWith('%PDF-')).toBe(true);
+    expect(text).not.toContain('/Subtype /Image'); // vector, not a bitmap in a PDF
+    expect(mediaBox(text)).toEqual([0, 0, 180, 90]);
+    // jsPDF's optional html2canvas, DOMPurify and canvg are never fetched.
+    expect(requests.filter((u) => /html2canvas|purify|canvg|jspdf-optional/i.test(u))).toEqual([]);
+    expect(requests.filter((u) => PDF_LIBS.test(u)).length).toBeGreaterThan(0);
+  });
+
+  test('A4 landscape: the page is 841.89 × 595.28 pt; Fit disables orientation', async ({ page }) => {
+    await page.goto(PDF_PAGE);
+    await page.locator(PDF_FILE_INPUT).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.getByRole('radio', { name: 'Landscape' })).toBeDisabled();
+    await page.getByRole('radio', { name: 'A4' }).check();
+    await page.getByRole('radio', { name: 'Landscape' }).check();
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · A4 landscape · 841\.89 × 595\.28 pt · /);
+    const { text } = await downloadPdf(page);
+    expect(mediaBox(text)).toEqual([0, 0, 841.89, 595.28]);
+  });
+
+  test('an external image is left out and never requested, and the PDF still downloads', async ({ page }) => {
+    const external = offOrigin(page);
+    const local: string[] = [];
+    page.on('request', (r) => {
+      if (/x\.png|photo\.png/.test(r.url())) local.push(r.url());
+    });
+    await page.goto(PDF_PAGE);
+    await useCode(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><image href="https://example.com/x.png" width="50" height="50"/><image href="photo.png" x="50" width="50" height="50"/><rect width="20" height="20" fill="#e4572e"/></svg>',
+    );
+    await expect(page.locator(NOTICES)).toContainText('linked images are left out, and those addresses are never fetched');
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · 75 × 37.5 pt · /);
+    const { name, text } = await downloadPdf(page);
+    expect(name).toBe('image.pdf');
+    expect(text.startsWith('%PDF-')).toBe(true);
+    expect(external).toEqual([]);
+    expect(local).toEqual([]);
+  });
+
+  test('filters are named in a notice', async ({ page }) => {
+    await page.goto(PDF_PAGE);
+    await useCode(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><filter id="f"><feGaussianBlur stdDeviation="1"/></filter><rect width="10" height="10" filter="url(#f)"/></svg>',
+    );
+    await expect(page.locator(NOTICES)).toContainText('This SVG uses filters, which this converter cannot draw');
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · /);
+  });
+
+  test('scripts in the SVG never run, and javascript: links are dropped', async ({ page }) => {
+    const dialogs: string[] = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      void d.dismiss();
+    });
+    await page.goto(PDF_PAGE);
+    await useCode(
+      page,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)"><rect width="10" height="10"/></a></svg>',
+    );
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · /);
+    const { text } = await downloadPdf(page);
+    expect(text).not.toContain('javascript:');
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a page too large for PDF readers asks for A4 or Letter', async ({ page }) => {
+    await page.goto(PDF_PAGE);
+    await useCode(page, '<svg xmlns="http://www.w3.org/2000/svg" width="20000" height="100"></svg>');
+    await expect(page.locator(ERROR)).toContainText('14,400 pt');
+    await page.getByRole('radio', { name: 'Letter' }).check();
+    await expect(page.locator(ERROR)).toBeHidden();
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · Letter portrait · 612 × 792 pt · /);
+  });
+
+  test('invalid code shows an error linked to the code box; a bad file clears the PDF', async ({ page }) => {
+    await page.goto(PDF_PAGE);
+    await useCode(page, '<html><body>nope</body></html>');
+    await expect(page.locator(ERROR)).toContainText('not a valid SVG');
+    await expect(page.locator(CODE)).toHaveAttribute('aria-describedby', 'svg-to-pdf-error');
+
+    await page.getByRole('radio', { name: 'SVG file' }).check();
+    await page.locator(PDF_FILE_INPUT).setInputFiles(fixture('logo-viewbox.svg'));
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · /);
+    await page.locator(PDF_FILE_INPUT).setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([1]) });
+    await expect(page.locator(ERROR)).toHaveText('"photo.png" is not an SVG file. Choose a file that ends in .svg.');
+    await expect(page.locator(PDF_FILE_INPUT)).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: 'Download PDF' }).click();
+    await expect(page.locator('#toast')).toContainText('Nothing to download yet');
+  });
+
+  test('pasting SVG markup with focus on a radio converts it', async ({ page }) => {
+    await page.goto(PDF_PAGE);
+    await page.getByRole('radio', { name: 'A4' }).focus();
+    // A real paste fires on the focused element and bubbles up.
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"></svg>');
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: dt });
+      (document.activeElement ?? document.body).dispatchEvent(event);
+    });
+    await expect(page.locator(CODE)).toBeVisible();
+    await expect(page.locator(PDF_STATS)).toHaveText(/^PDF · 72 × 36 pt · /);
   });
 });

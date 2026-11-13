@@ -55,6 +55,9 @@ export const TOOL_ICONS: Record<string, string> = {
   // A vector curve between two anchors, landing on three nested squares (one per icon size).
   'svg-to-ico':
     '<path d="M3.8 11.6c1.4-4.4 4.4-7 8.4-7.4"/><rect x="2.6" y="11.4" width="2.4" height="2.4"/><rect x="11.8" y="3" width="2.4" height="2.4"/><rect x="11.4" y="11.4" width="9.4" height="9.4" rx=".5"/><rect x="14.2" y="14.2" width="6.6" height="6.6" rx=".4"/><rect x="16.8" y="16.8" width="4" height="4" rx=".3"/>',
+  // A vector curve between two anchors, landing on a page with a folded corner.
+  'svg-to-pdf':
+    '<path d="M3.8 11.6c1.4-4.4 4.4-7 8.4-7.4"/><rect x="2.6" y="11.4" width="2.4" height="2.4"/><rect x="11.8" y="3" width="2.4" height="2.4"/><path d="M11.6 10.8h5.6l3.2 3.2v6.8c0 .4-.3.6-.6.6h-7.6c-.4 0-.6-.2-.6-.6z"/><path d="M17.2 10.8v3.2h3.2"/><path d="M13.8 17h4.4M13.8 19h3"/>',
   // A pixel grid with an arrow down to three nested squares (one per icon size).
   'png-to-ico':
     '<rect x="3.2" y="3.2" width="7.6" height="7.6" rx=".4"/><path d="M5.7 3.2v7.6M8.3 3.2v7.6M3.2 5.7h7.6M3.2 8.3h7.6"/><path d="M7 13.4v3.2c0 .9.6 1.4 1.4 1.4h1.8M8.8 16.4l1.6 1.6-1.6 1.6"/><rect x="11.4" y="11.4" width="9.4" height="9.4" rx=".5"/><rect x="14.2" y="14.2" width="6.6" height="6.6" rx=".4"/><rect x="16.8" y="16.8" width="4" height="4" rx=".3"/>',

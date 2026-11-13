@@ -12,9 +12,19 @@ import pngToIco from '../../../../src/data/tools/png-to-ico';
 import pngToWebp from '../../../../src/data/tools/png-to-webp';
 import tool from '../../../../src/data/tools/svg-to-png';
 import svgToIco from '../../../../src/data/tools/svg-to-ico';
+import svgToPdf from '../../../../src/data/tools/svg-to-pdf';
 import webpToPng from '../../../../src/data/tools/webp-to-png';
 import { formatBytes, sizeChange } from '../../../../src/engines/image/bytes';
 import { LARGE_FILE_BYTES, ZIP_NAME, outputFilename, uniqueNames } from '../../../../src/engines/image/filename';
+import {
+  A4_PT,
+  LETTER_PT,
+  MAX_PDF_PAGE_PT,
+  PAGE_MARGIN_PT,
+  PT_PER_PX,
+  pageSizePt,
+  placeOnPage,
+} from '../../../../src/engines/image/pdf';
 import { DEFAULT_ICO_SIZES, ICO_SIZES, encodeIco, upscaleWarning } from '../../../../src/engines/image/ico';
 import {
   FALLBACK_SIZE,
@@ -170,5 +180,63 @@ describe('png-to-webp and webp-to-png pages', () => {
     expect(copyOf(pngToWebp)).toContain('reads PNG and JPG images');
     expect(webpToPng.content.howTo[0]).toContain('.webp files');
     for (const t of [pngToWebp, webpToPng]) expect(copyOf(t)).not.toMatch(/\b(?:GIF|BMP|AVIF|TIFF|HEIC)\b/);
+  });
+});
+
+describe('svg-to-pdf page', () => {
+  const pt = (n: number) => String(Math.round(n * 100) / 100);
+  const copy = [
+    svgToPdf.seo.metaDescription,
+    svgToPdf.content.details,
+    ...svgToPdf.content.howTo,
+    ...svgToPdf.content.faqs.map((f) => f.a),
+  ].join('\n');
+
+  it('example: the viewBox SVG with Fit to drawing gives the stated page', () => {
+    const { example } = svgToPdf.content;
+    const page = pageSizePt('fit', 'portrait', sizeOf(example!.input.replace('…', '')));
+    expect(example?.output).toBe(`${pt(page.width)} × ${pt(page.height)} pt`);
+  });
+
+  it('page table: each row is what pageSizePt and placeOnPage give for a 240 × 120 px SVG', () => {
+    const svg = { width: 240, height: 120 };
+    const choices = {
+      'Fit to drawing': ['fit', 'portrait', 0],
+      'A4 portrait': ['a4', 'portrait', PAGE_MARGIN_PT],
+      'A4 landscape': ['a4', 'landscape', PAGE_MARGIN_PT],
+      'Letter portrait': ['letter', 'portrait', PAGE_MARGIN_PT],
+      'Letter landscape': ['letter', 'landscape', PAGE_MARGIN_PT],
+    } as const;
+    const rows = svgToPdf.content.table!.rows;
+    expect(rows.map((r) => r[0])).toEqual(Object.keys(choices));
+    for (const [label, pageSize, drawing] of rows) {
+      const [page, orientation, margin] = choices[label as keyof typeof choices];
+      const size = pageSizePt(page, orientation, svg);
+      const box = placeOnPage(size, svg, margin);
+      expect(pageSize, label).toBe(`${pt(size.width)} × ${pt(size.height)}`);
+      expect(drawing, label).toBe(`${pt(box.width)} × ${pt(box.height)}`);
+    }
+  });
+
+  it('the page sizes, margin and limits in the copy match the engine', () => {
+    expect(copy).toContain(`A4 (${A4_PT.width} × ${A4_PT.height} pt)`);
+    expect(copy).toContain(`Letter (${LETTER_PT.width} × ${LETTER_PT.height} pt)`);
+    expect(copy).toContain(`${PAGE_MARGIN_PT} pt (half-inch) margin`);
+    expect(copy).toContain(`1 px becomes ${PT_PER_PX} pt`);
+    expect(copy).toContain(`${fmt(MAX_PDF_PAGE_PT)} pt (200 inches)`);
+    expect(copy).toContain(`${fmt(MAX_PDF_PAGE_PT / PT_PER_PX)} px`);
+    expect(copy).toContain(`${FALLBACK_SIZE} × ${FALLBACK_SIZE} px`);
+    expect(copy).toContain(`${LARGE_FILE_BYTES / 1024 / 1024} MB`);
+  });
+
+  it('the unsupported features in the copy are the ones the notice names', async () => {
+    const { unsupportedFeatures } = await import('../../../../src/engines/image/svg-sanitize');
+    const root = new DOMParser().parseFromString(
+      '<svg xmlns="http://www.w3.org/2000/svg"><filter/><mask/><foreignObject/><textPath/></svg>',
+      'image/svg+xml',
+    ).documentElement;
+    const named = unsupportedFeatures(root);
+    expect(named).toEqual(['filters', 'masks', 'HTML in <foreignObject>', 'text on a path']);
+    expect(svgToPdf.content.details).toContain('masks, HTML inside `<foreignObject>` and text on a path');
   });
 });

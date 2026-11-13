@@ -20,17 +20,17 @@
  *   `isTextEntryTarget` (src/lib/client/paste.ts), so a paste with focus on
  *   the dropzone, a checkbox, a radio or a slider still reaches the widget.
  *
- * Each widget task replaces its PendingWidget entry.
+ * Every engine has its widget; PendingWidget.astro remains for future engines.
  */
 import type { EngineConfig, EngineId } from '../data/schema';
 import AspectRatio from './AspectRatio.astro';
 import BoxShadow from './BoxShadow.astro';
 import DataConvert from './DataConvert.astro';
 import Ico from './Ico.astro';
-import PendingWidget from './PendingWidget.astro';
 import PxRem from './PxRem.astro';
 import RasterConvert from './RasterConvert.astro';
 import Slugify from './Slugify.astro';
+import SvgToPdf from './SvgToPdf.astro';
 import SvgToPng from './SvgToPng.astro';
 import TextTransform from './TextTransform.astro';
 import Uuid from './Uuid.astro';
@@ -59,7 +59,7 @@ const WIDGETS = {
   'box-shadow': BoxShadow,
   'svg-to-png': SvgToPng,
   ico: Ico,
-  'svg-to-pdf': PendingWidget,
+  'svg-to-pdf': SvgToPdf,
   'png-to-webp': RasterConvert,
   'webp-to-png': RasterConvert,
 } satisfies { [E in EngineId]: WidgetFor<E> };

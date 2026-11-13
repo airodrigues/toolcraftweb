@@ -36,6 +36,15 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   vite: {
+    resolve: {
+      // jsPDF's optional dependencies, used only by jsPDF features this site never calls.
+      alias: Object.fromEntries(
+        ['html2canvas', 'dompurify', 'canvg'].map((name) => [
+          name,
+          fileURLToPath(new URL('./src/lib/stubs/jspdf-optional.ts', import.meta.url)),
+        ]),
+      ),
+    },
     optimizeDeps: {
       // jSquash finds its .wasm with `new URL('…wasm', import.meta.url)`.
       // Pre-bundling would move the JS away from the .wasm in dev; excluded,
