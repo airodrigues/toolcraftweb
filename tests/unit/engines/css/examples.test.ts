@@ -17,6 +17,7 @@ import aspectTool from '../../../../src/data/tools/aspect-ratio-calculator';
 import aspect169Tool from '../../../../src/data/tools/aspect-ratio-calculator-16-9';
 import aspect43Tool from '../../../../src/data/tools/aspect-ratio-calculator-4-3';
 import videoTool from '../../../../src/data/tools/video-bitrate-calculator';
+import { clusters } from '../../../../src/data/clusters';
 import {
   CODECS,
   RESOLUTIONS,
@@ -190,6 +191,10 @@ describe('video bitrate page', () => {
     // The widget converts bitrate ↔ size only; it never solves for the duration.
     expect(copy).not.toMatch(/between bitrate, duration and file size/);
     expect(videoTool.seo.metaDescription).not.toMatch(/duration and file size/);
+    // Nor does the hub page that lists it.
+    const hub = JSON.stringify(clusters);
+    expect(hub).not.toMatch(/bitrate, duration and file size/);
+    expect(hub).toContain('turns a bitrate into a file size, or a size limit into a bitrate');
     expect(fileSizeMB(10000, 3600, 128).toFixed(2)).toBe('4557.60');
     // "roughly 1.5 times as much" for 48–60 fps
     for (const resolution of RESOLUTIONS) {

@@ -61,7 +61,7 @@ What is in the set:
 - **px to rem** and **rem to px** converters with a configurable root font size, plus a reference table of common values.
 - An **aspect ratio calculator** that solves for the missing width or height and reduces any size to its simplest ratio.
 - Dedicated **16:9** and **4:3** calculators, each with the standard resolutions for that ratio: video and streaming for 16:9, presentations, photography and retro displays for 4:3.
-- A **video bitrate calculator** that suggests a bitrate range for your resolution, frame rate and codec, and converts between bitrate, duration and file size.
+- A **video bitrate calculator** that suggests a bitrate range for your resolution, frame rate and codec, and, for a given duration, turns a bitrate into a file size, or a size limit into a bitrate.
 - A **box-shadow generator** with a live preview and copy-ready CSS.
 
 Each page explains the formula behind its numbers, so you can check the result or work it out yourself next time. The output is plain CSS or plain numbers, with no framework or build step required.`,
