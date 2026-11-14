@@ -1,0 +1,30 @@
+---
+import type { Cluster, ToolDefinition } from '../data/schema';
+import ToolCard from './ToolCard.astro';
+
+interface Props {
+  tools: ToolDefinition[];
+  cluster: Cluster;
+}
+
+const { tools, cluster } = Astro.props;
+---
+
+<ul class="tool-grid" role="list">
+  {
+    tools.map((t) => (
+      <li>
+        <ToolCard tool={t} />
+      </li>
+    ))
+  }
+</ul>
+<p class="hub-link">
+  <a class="btn-ghost" href={`/${cluster.id}/`}>All {cluster.name} <span aria-hidden="true">→</span></a>
+</p>
+
+<style>
+  .hub-link {
+    margin: var(--s-8) 0 0;
+  }
+</style>

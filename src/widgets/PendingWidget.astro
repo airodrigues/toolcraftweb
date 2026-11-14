@@ -1,0 +1,60 @@
+---
+/**
+ * Placeholder mounted for engines whose widget has not landed yet. It follows
+ * the widget convention (the root carries data-widget), so the page-structure
+ * checks already apply before the real widget replaces it.
+ */
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps;
+
+const { engine } = Astro.props;
+---
+
+<div class="widget pending" data-widget={engine}>
+  <div class="panes">
+    <div class="pane">
+      <span class="label-mono">01 — Input</span>
+      <span class="slot" aria-hidden="true"></span>
+    </div>
+    <div class="pane">
+      <span class="label-mono">02 — Output</span>
+      <span class="slot" aria-hidden="true"></span>
+    </div>
+  </div>
+  <p class="note"><strong>Coming soon.</strong> This tool is still on the workbench.</p>
+</div>
+
+<style>
+  .panes {
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  .pane {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .slot {
+    min-height: 96px;
+    border: var(--border-dashed);
+    background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--ink-soft) 8px 9px);
+  }
+
+  .note {
+    margin: var(--s-4) 0 0;
+    color: var(--muted);
+  }
+
+  .note strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  @media (min-width: 640px) {
+    .panes {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

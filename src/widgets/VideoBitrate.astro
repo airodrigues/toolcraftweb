@@ -1,0 +1,300 @@
+---
+/**
+ * Video bitrate calculator (spec §7), two tabs:
+ *  - Recommended bitrate: resolution + frame rate + codec → a range in Mbps,
+ *    drawn as a bar on a 0–70 Mbps scale.
+ *  - File size ↔ bitrate: duration (hh:mm:ss) and audio bitrate, then edit the
+ *    video bitrate to get the file size, or the file size to get the bitrate.
+ * The tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End; automatic
+ * activation). The reference table is page content (the tool's `content.table`).
+ * Behaviour: ./video-bitrate.client.ts.
+ */
+import {
+  CODEC_NAMES,
+  CODECS,
+  DEFAULT_AUDIO_KBPS,
+  FPS_VALUES,
+  RESOLUTIONS,
+  describeRecommendation,
+  formatRange,
+  recommendBitrate,
+} from '../engines/css/video-bitrate';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'video-bitrate'>;
+
+const { engine, slug } = Astro.props;
+
+const start = { resolution: '1080p', fps: 30, codec: 'h264' } as const;
+const range = recommendBitrate(start);
+/** Upper end of the bar's scale, just above the largest value in the table (68 Mbps). */
+const SCALE_KBPS = 70000;
+const pct = (kbps: number) => `${((kbps / SCALE_KBPS) * 100).toFixed(2)}%`;
+
+const codecLabel = (c: (typeof CODECS)[number]) => (c === 'h265' ? 'H.265 (HEVC)' : CODEC_NAMES[c]);
+
+const input = {
+  class: 'widget-input',
+  type: 'text',
+  autocomplete: 'off',
+  spellcheck: 'false',
+} as const;
+---
+
+<div class="widget vb" data-widget={engine} data-scale={SCALE_KBPS}>
+  <div class="vb-tabs" role="tablist" aria-label="Calculator mode">
+    <button
+      type="button"
+      class="vb-tab"
+      role="tab"
+      id={`${slug}-tab-recommend`}
+      aria-controls={`${slug}-panel-recommend`}
+      aria-selected="true"
+      data-tab="recommend">Recommended bitrate</button
+    >
+    <button
+      type="button"
+      class="vb-tab"
+      role="tab"
+      id={`${slug}-tab-size`}
+      aria-controls={`${slug}-panel-size`}
+      aria-selected="false"
+      tabindex="-1"
+      data-tab="size">File size ↔ bitrate</button
+    >
+  </div>
+
+  <div
+    class="vb-panel"
+    role="tabpanel"
+    id={`${slug}-panel-recommend`}
+    aria-labelledby={`${slug}-tab-recommend`}
+    data-panel="recommend"
+  >
+    <div class="vb-options">
+      <fieldset class="widget-options">
+        <legend class="widget-options-label label-mono">Resolution</legend>
+        {
+          RESOLUTIONS.map((r) => (
+            <label class="opt">
+              <input type="radio" name={`${slug}-resolution`} value={r} checked={r === start.resolution} />
+              {r}
+            </label>
+          ))
+        }
+      </fieldset>
+      <fieldset class="widget-options">
+        <legend class="widget-options-label label-mono">Frame rate</legend>
+        {
+          FPS_VALUES.map((f) => (
+            <label class="opt">
+              <input type="radio" name={`${slug}-fps`} value={f} checked={f === start.fps} />
+              {f} fps
+            </label>
+          ))
+        }
+      </fieldset>
+      <fieldset class="widget-options">
+        <legend class="widget-options-label label-mono">Codec</legend>
+        {
+          CODECS.map((c) => (
+            <label class="opt">
+              <input type="radio" name={`${slug}-codec`} value={c} checked={c === start.codec} />
+              {codecLabel(c)}
+            </label>
+          ))
+        }
+      </fieldset>
+    </div>
+
+    <div class="vb-result">
+      <p class="label-mono vb-result-label" id={`${slug}-range-label`}>Recommended video bitrate</p>
+      <output class="vb-range" data-field="range" aria-labelledby={`${slug}-range-label`} aria-live="off"
+        >{formatRange(range)}</output
+      >
+      <p class="vb-detail" data-field="range-detail">{describeRecommendation(range)}</p>
+      <div class="vb-scale" aria-hidden="true">
+        <div class="vb-track">
+          <div class="vb-bar" data-field="bar" style={`left: ${pct(range.minKbps)}; width: ${pct(range.maxKbps - range.minKbps)}`}>
+          </div>
+        </div>
+        <div class="vb-ticks"><span>0</span><span>35</span><span>70 Mbps</span></div>
+      </div>
+    </div>
+    <p class="vb-note">
+      A starting point for SDR video, not a guarantee of quality. Busy, grainy footage needs the top of the range or
+      more; screen recordings and static shots often look fine below it.
+    </p>
+  </div>
+
+  <div
+    class="vb-panel"
+    role="tabpanel"
+    id={`${slug}-panel-size`}
+    aria-labelledby={`${slug}-tab-size`}
+    data-panel="size"
+    hidden
+  >
+    <div class="vb-fields">
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-duration`}>Duration (hh:mm:ss)</label>
+        <input {...input} inputmode="text" id={`${slug}-duration`} data-field="duration" placeholder="00:10:00" />
+      </div>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-audio`}>Audio bitrate (kbps)</label>
+        <input {...input} inputmode="decimal" id={`${slug}-audio`} data-field="audio" value={DEFAULT_AUDIO_KBPS} />
+      </div>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-video`}>Video bitrate (kbps)</label>
+        <input {...input} inputmode="decimal" id={`${slug}-video`} data-field="video" placeholder="8000" />
+      </div>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-size`}>File size (MB)</label>
+        <input {...input} inputmode="decimal" id={`${slug}-size`} data-field="size" placeholder="500" />
+      </div>
+    </div>
+    <p class="vb-note">
+      Edit the video bitrate to get the file size, or the file size to get the video bitrate. 1 MB = 1,000,000 bytes.
+    </p>
+    <div class="widget-bar">
+      <p class="widget-stats label-mono" data-stats aria-live="off">Enter a duration, then a video bitrate or a file size</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* One row at every width: on a narrow screen each tab label wraps inside its tab. */
+  .vb-tabs {
+    display: flex;
+    gap: var(--s-2);
+    margin-bottom: var(--s-4);
+    border-bottom: 1px solid var(--ink-soft);
+  }
+
+  .vb-tab {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    margin-bottom: -1px;
+    padding: 0 var(--s-3);
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom-color: var(--ink-soft);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .vb-tab:hover {
+    color: var(--ink);
+  }
+
+  .vb-tab[aria-selected='true'] {
+    background: var(--card);
+    border-color: var(--ink-soft);
+    border-bottom-color: var(--card);
+    box-shadow: inset 0 3px 0 var(--accent);
+    color: var(--ink);
+  }
+
+  .vb-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .vb-panel[hidden] {
+    display: none;
+  }
+
+  .vb-options {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  .vb-result {
+    margin-top: var(--s-4);
+    padding: var(--s-4);
+    background: var(--paper-sunk);
+    border-left: 3px solid var(--accent);
+  }
+
+  .vb-result-label {
+    margin: 0 0 var(--s-1);
+    color: var(--muted);
+  }
+
+  .vb-range {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .vb-detail {
+    margin: var(--s-1) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .vb-scale {
+    margin-top: var(--s-3);
+  }
+
+  .vb-track {
+    position: relative;
+    height: 12px;
+    background: var(--card);
+    border: 1px solid var(--muted);
+  }
+
+  .vb-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    min-width: 4px;
+    background: var(--accent);
+    transition:
+      left var(--dur) var(--ease),
+      width var(--dur) var(--ease);
+  }
+
+  .vb-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--s-1);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .vb-note {
+    margin: var(--s-3) 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .vb-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: var(--s-3);
+  }
+
+  @media (max-width: 479.98px) {
+    .vb-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { mountVideoBitrate } from './video-bitrate.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="video-bitrate"]')) {
+    mountVideoBitrate(root);
+  }
+</script>

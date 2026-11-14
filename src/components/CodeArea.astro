@@ -1,0 +1,100 @@
+---
+/**
+ * Labelled monospace text area for code or text input/output. Buttons such as
+ * copy, download or clear go in the `actions` slot, on the label row.
+ * Widgets derive `id` from their slug (unique on the page) and find the
+ * textarea from their client script by `data-field`, set from `field`.
+ */
+interface Props {
+  id: string;
+  /** Rendered as `data-field`, e.g. "input" or "output". */
+  field?: string;
+  label: string;
+  placeholder?: string;
+  readonly?: boolean;
+  rows?: number;
+  /** `soft` wraps long lines (prose); `off` (default) keeps code lines intact. */
+  wrap?: 'soft' | 'off';
+}
+
+const { id, field, label, placeholder, readonly = false, rows = 10, wrap = 'off' } = Astro.props;
+const hasActions = Astro.slots.has('actions');
+---
+
+<div class:list={['code-area', { 'is-readonly': readonly }]}>
+  <div class="ca-head">
+    <label class="label-mono" for={id}>{label}</label>
+    {
+      hasActions && (
+        <div class="ca-actions">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+  <textarea
+    id={id}
+    data-field={field}
+    rows={rows}
+    placeholder={placeholder}
+    readonly={readonly}
+    spellcheck="false"
+    autocomplete="off"
+    autocapitalize="off"
+    wrap={wrap}></textarea>
+</div>
+
+<style>
+  .code-area {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .ca-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    min-height: 44px;
+    margin-bottom: var(--s-2);
+  }
+
+  .ca-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 8rem;
+    padding: var(--s-3) var(--s-4);
+    background: var(--card);
+    border: var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    tab-size: 2;
+    resize: vertical;
+    overflow: auto;
+    transition: box-shadow var(--dur) var(--ease);
+  }
+
+  textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  textarea:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-offset);
+  }
+
+  .is-readonly textarea {
+    background: var(--paper-sunk);
+  }
+</style>

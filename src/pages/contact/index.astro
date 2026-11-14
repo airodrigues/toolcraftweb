@@ -1,0 +1,54 @@
+---
+import Page from '../../layouts/Page.astro';
+import { SITE } from '../../config';
+---
+
+<Page
+  title="Contact | ToolCraftWeb"
+  description="Contact ToolCraftWeb by email to report a bug, suggest a new tool or ask a question about the site. One address, read by a person, no forms or trackers."
+  path="/contact/"
+  name="Contact"
+  kicker="Site · Contact"
+  heading="Get in touch"
+  lede="Found a bug, want a tool that isn't here yet, or have a question? Send an email. There is no contact form, so nothing to fill in and nothing tracked."
+  type="ContactPage"
+>
+  <p class="mail">
+    <a class="btn" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+  </p>
+
+  <h2>Reporting a problem</h2>
+  <p>A short note goes a long way. It helps to include:</p>
+  <ul>
+    <li>the tool's address, for example <code>{SITE.url}/svg-to-png/</code>;</li>
+    <li>your browser and device, such as "Safari 18 on iPhone" or "Chrome on Windows 11";</li>
+    <li>what you expected to happen, and what happened instead, including any error message the tool showed.</li>
+  </ul>
+  <p>
+    Please don't attach files that contain personal or confidential data. If a file triggers the problem, a small sample
+    that reproduces it is perfect.
+  </p>
+
+  <h2>Suggesting a tool</h2>
+  <p>
+    Tell us the conversion or calculation you need and where it fits in your work. The site only adds tools that can run
+    entirely in the browser, so suggestions that keep your files on your device are the easiest to build.
+  </p>
+
+  <h2>Privacy</h2>
+  <p>
+    We use your email address only to reply. The <a href="/privacy/">privacy policy</a> explains what else we do, and
+    don't do, with data.
+  </p>
+</Page>
+
+<style>
+  .mail {
+    margin: var(--s-8) 0 var(--s-4);
+  }
+
+  .mail .btn {
+    font-size: var(--step-0, 1rem);
+    overflow-wrap: anywhere;
+  }
+</style>

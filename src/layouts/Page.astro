@@ -1,0 +1,106 @@
+---
+/**
+ * Site pages (About, Contact, Privacy, Terms): Base + Home › Page crumbs, a
+ * Workshop header block, and a long-form column. Headings inside the slot
+ * start at h2.
+ */
+import Base from './Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { pageJsonLd } from '../lib/seo/jsonld';
+
+interface Props {
+  /** <title>, ≤ 60 characters. */
+  title: string;
+  description: string;
+  /** Site path with trailing slash, e.g. "/privacy/". */
+  path: string;
+  /** Breadcrumb and JSON-LD name. */
+  name: string;
+  kicker: string;
+  heading: string;
+  lede?: string;
+  /** ISO date the page text last changed; shown as "Last updated". */
+  updated?: string;
+  type?: 'AboutPage' | 'ContactPage' | 'WebPage';
+}
+
+const { title, description, path, name, kicker, heading, lede, updated, type = 'WebPage' } = Astro.props;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name, path },
+];
+const updatedLabel = updated
+  ? new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  : undefined;
+---
+
+<Base
+  title={title}
+  description={description}
+  canonicalPath={path}
+  jsonLd={pageJsonLd({ type, name, path, description })}
+  breadcrumbs={crumbs}
+>
+  <Breadcrumbs crumbs={crumbs} />
+  <header class="page-head container">
+    <p class="label-mono label-accent">{kicker}</p>
+    <h1>{heading}</h1>
+    {lede && <p class="lede">{lede}</p>}
+    {
+      updated && (
+        <p class="updated label-mono">
+          Last updated <time datetime={updated}>{updatedLabel}</time>
+        </p>
+      )
+    }
+  </header>
+  <div class="container">
+    <div class="page-body prose">
+      <slot />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page-head {
+    padding-block: var(--s-8) var(--s-10);
+  }
+
+  .page-head h1 {
+    margin: var(--s-3) 0 var(--s-4);
+    max-width: 20ch;
+  }
+
+  .page-head .lede {
+    margin: 0;
+  }
+
+  .updated {
+    display: inline-block;
+    margin: var(--s-6) 0 0;
+    padding: 4px 10px;
+    border: var(--border);
+    background: var(--card);
+    color: var(--muted);
+  }
+
+  .page-body {
+    padding-top: var(--s-2);
+    border-top: var(--border);
+    font-size: 1.0625rem;
+  }
+
+  .page-body :global(h2) {
+    margin: var(--s-10) 0 var(--s-4);
+    font-size: var(--step-2);
+  }
+
+  .page-body :global(h3) {
+    margin: var(--s-6) 0 var(--s-2);
+    font-size: var(--step-1);
+  }
+
+  .page-body :global(ul) {
+    margin: 0 0 var(--s-4);
+  }
+</style>

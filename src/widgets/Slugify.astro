@@ -1,0 +1,76 @@
+---
+/**
+ * Live slug generator (spec §7, slugify-text-online): single text or batch
+ * (one slug per line), `-`/`_` separator, optional lowercase.
+ * Behaviour: ./slugify.client.ts.
+ */
+import CodeArea from '../components/CodeArea.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'slugify'>;
+
+const { engine, slug } = Astro.props;
+---
+
+<div class="widget slug" data-widget={engine}>
+  <div class="widget-panes">
+    <CodeArea
+      id={`${slug}-input`}
+      field="input"
+      label="01 — Input"
+      placeholder="Type a title, e.g. Ten Café Recipes for 2026"
+      rows={4}
+      wrap="soft"
+    />
+    <CodeArea id={`${slug}-output`} field="output" label="02 — Output" readonly rows={4} />
+  </div>
+
+  <div class="slug-options">
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Mode</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-mode`} data-option="mode" value="single" checked /> Single slug
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-mode`} data-option="mode" value="batch" /> One per line
+      </label>
+    </fieldset>
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Separator</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-sep`} data-option="separator" value="-" checked /> Hyphen (-)
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-sep`} data-option="separator" value="_" /> Underscore (_)
+      </label>
+    </fieldset>
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Case</legend>
+      <label class="opt"><input type="checkbox" data-option="lowercase" checked /> Lowercase</label>
+    </fieldset>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Type or paste text to start</p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy</button>
+      <button type="button" class="btn-ghost" data-action="download">Download .txt</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .slug-options {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+</style>
+
+<script>
+  import { mountSlugify } from './slugify.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="slugify"]')) {
+    mountSlugify(root);
+  }
+</script>

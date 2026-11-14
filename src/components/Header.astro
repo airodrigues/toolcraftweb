@@ -1,0 +1,161 @@
+---
+import Logo from './Logo.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { HUBS } from './nav';
+
+interface Props {
+  /** Path of the section to highlight (e.g. a tool page passes its hub). Defaults to the current URL. */
+  activePath?: string;
+}
+
+const current = Astro.url.pathname;
+const section = Astro.props.activePath ?? current;
+/** "page" on the hub itself; "true" when the hub is only the section the current page belongs to. */
+const ariaCurrent = (path: string) => (current === path ? 'page' : section.startsWith(path) ? 'true' : undefined);
+---
+
+<header class="site-header">
+  <div class="container bar">
+    <a class="brand" href="/">
+      <Logo size={24} />
+    </a>
+    <nav class="hubs" aria-label="Tool categories">
+      <ul>
+        {
+          HUBS.map((hub) => (
+            <li>
+              <a href={hub.path} aria-current={ariaCurrent(hub.path)}>
+                {hub.navLabel}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <ThemeToggle />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: 10;
+    border-bottom: var(--border);
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'brand toggle'
+      'nav nav';
+    align-items: center;
+    column-gap: var(--s-4);
+    padding-block: var(--s-3) 0;
+  }
+
+  .brand {
+    grid-area: brand;
+    display: inline-flex;
+    justify-self: start;
+    padding: var(--s-1) 0;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .brand:hover {
+    color: var(--ink);
+  }
+
+  .site-header :global(.theme-toggle) {
+    grid-area: toggle;
+  }
+
+  .hubs {
+    grid-area: nav;
+    margin-top: var(--s-3);
+    border-top: 1px solid var(--ink-soft);
+  }
+
+  .hubs ul {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hubs a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--s-1);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .hubs a::after {
+    content: '';
+    position: absolute;
+    left: var(--s-1);
+    right: var(--s-1);
+    bottom: 10px;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms var(--ease);
+  }
+
+  .hubs a:hover {
+    color: var(--ink);
+  }
+
+  .hubs a:hover::after,
+  .hubs a[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .hubs a {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .hubs ul {
+      justify-content: flex-start;
+      gap: var(--s-8);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bar {
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas: 'brand nav toggle';
+      column-gap: var(--s-8);
+      min-height: 72px;
+      padding-block: var(--s-3);
+    }
+
+    .hubs {
+      justify-self: end;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    .hubs ul {
+      justify-content: flex-end;
+      gap: var(--s-6);
+    }
+
+    .hubs a {
+      font-size: 0.75rem;
+    }
+  }
+</style>

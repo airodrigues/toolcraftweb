@@ -1,0 +1,31 @@
+---
+/**
+ * Line icon per tool: 24×24, 1.5px stroke, currentColor, decorative.
+ * Shapes live in ./tool-icons.ts; unknown slugs get the generic wrench.
+ */
+import { TOOL_ICONS, WRENCH } from './tool-icons';
+
+interface Props {
+  slug: string;
+  size?: number;
+  class?: string;
+}
+
+const { slug, size = 28, class: className } = Astro.props;
+const markup = TOOL_ICONS[slug] ?? WRENCH;
+---
+
+<svg
+  class:list={['tool-icon', className]}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={markup}
+/>

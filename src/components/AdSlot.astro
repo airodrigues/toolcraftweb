@@ -1,0 +1,52 @@
+---
+/**
+ * Advertising placeholder with fixed dimensions per placement (spec §8).
+ * Renders nothing while SITE.adsEnabled is false, so no space is reserved yet.
+ */
+import { SITE } from '../config';
+
+interface Props {
+  placement: 'after-howto' | 'hub-sidebar';
+}
+
+const { placement } = Astro.props;
+const enabled: boolean = SITE.adsEnabled;
+---
+
+{
+  enabled && (
+    <aside class:list={['ad-slot', `ad-slot--${placement}`]} aria-label="Advertisement" data-placement={placement}>
+      <span class="label-mono">Advertisement</span>
+    </aside>
+  )
+}
+
+<style>
+  .ad-slot {
+    display: grid;
+    place-items: center;
+    margin: var(--s-10) auto;
+    border: 1.5px dashed var(--ink-soft);
+    color: var(--muted);
+    overflow: hidden;
+  }
+
+  /* Reserved boxes avoid layout shift once ads load. */
+  .ad-slot--after-howto {
+    width: 100%;
+    max-width: 728px;
+    min-height: 280px;
+  }
+
+  @media (min-width: 640px) {
+    .ad-slot--after-howto {
+      min-height: 90px;
+    }
+  }
+
+  .ad-slot--hub-sidebar {
+    width: 300px;
+    max-width: 100%;
+    min-height: 250px;
+  }
+</style>

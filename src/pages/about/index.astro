@@ -1,0 +1,143 @@
+---
+import Page from '../../layouts/Page.astro';
+import { SITE } from '../../config';
+import { tools } from '../../data/index';
+import { BUNDLED, FONTS, licenseLabel, type Notice } from '../../lib/licenses';
+
+const groups: { title: string; id: string; items: Notice[] }[] = [
+  { title: 'Libraries', id: 'licenses-libraries', items: BUNDLED },
+  { title: 'Typefaces', id: 'licenses-fonts', items: FONTS },
+];
+---
+
+<Page
+  title="About | ToolCraftWeb"
+  description="ToolCraftWeb builds free, private web tools that run entirely in your browser. Why client-side matters, how the site is built, and the open-source it uses."
+  path="/about/"
+  name="About"
+  kicker="Site · About"
+  heading="Small tools, made carefully, that keep your files at home"
+  lede={`${SITE.name} is a growing catalog of free web tools for files, data and CSS. Each one does one job well and does it inside your browser.`}
+  type="AboutPage"
+>
+  <h2>Why this exists</h2>
+  <p>
+    Converting an SVG, turning JSON into CSV or working out a rem value should take seconds. Too often it means
+    uploading a file to a site you know nothing about, waiting for a server, dodging pop-ups and hoping the result has
+    no watermark. {SITE.name} is the opposite: open a page, use the tool, get the result. No sign-up, no quota, no
+    upsell.
+  </p>
+
+  <h2>The client-side principle</h2>
+  <p>
+    Every tool here runs <strong>entirely in your browser</strong>. Your files and text are processed on your own
+    device and are never uploaded, which is faster, works on a slow connection, and means there is no copy of your
+    client's logo or your company's data sitting on someone else's server. This is a rule, not a feature: a tool that
+    would need a server to do its work is not added to the catalog.
+  </p>
+  <p>The same care goes into the rest of the site:</p>
+  <ul>
+    <li>Libraries and fonts are served from this domain. Nothing loads from a third-party CDN.</li>
+    <li>There are no accounts, no cookies and no ads. Visits are counted with cookieless analytics.</li>
+    <li>
+      Each tool page explains what the tool does to your input and where its limits are, so you know what you are
+      getting before you rely on it.
+    </li>
+  </ul>
+  <p>The <a href="/privacy/">privacy policy</a> has the details.</p>
+
+  <h2>How it is built</h2>
+  <p>
+    The {tools.length} tools are static pages with a small amount of JavaScript, plus WebAssembly where the browser
+    needs help (WebP encoding in Safari, for example). Heavier libraries load only when you use the tool that needs
+    them. Pages work in light and dark themes and are tested in Chromium and WebKit browsers.
+  </p>
+
+  <h2>Get in touch</h2>
+  <p>
+    Bug reports and tool ideas are welcome at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. See the{' '}
+    <a href="/contact/">contact page</a> for what helps.
+  </p>
+
+  <section id="licenses" class="licenses" aria-labelledby="licenses-title">
+    <h2 id="licenses-title">Open-source credits and licences</h2>
+    <p>
+      The tools run on open-source software and typefaces made by other people. These are the ones that ship to your
+      browser, with their licences and copyright notices. The full text of every licence, including the Apache License
+      2.0 and the BSD and SIL Open Font licences, is in{' '}
+      <a href="/third-party-licenses.txt">third-party-licenses.txt</a>.
+    </p>
+    {
+      groups.map((g) => (
+        <>
+          <h3 id={g.id}>{g.title}</h3>
+          <ul class="notices" role="list" aria-labelledby={g.id}>
+            {g.items.map((n) => (
+              <li>
+                <p class="notice-name">
+                  <a href={n.url}>{n.name}</a>
+                  <span class="notice-license label-mono">{licenseLabel(n.license)}</span>
+                </p>
+                <p class="notice-copy">{n.copyright}</p>
+                <p class="notice-use muted">{n.usedFor}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      ))
+    }
+  </section>
+</Page>
+
+<style>
+  .licenses {
+    scroll-margin-top: var(--s-6);
+  }
+
+  .notices {
+    margin: 0 0 var(--s-6);
+    padding: 0;
+    list-style: none;
+    border: var(--border);
+    background: var(--card);
+  }
+
+  .notices > li {
+    padding: var(--s-3) var(--s-4);
+  }
+
+  .notices > li::before {
+    content: none;
+  }
+
+  .notices > li + li {
+    margin-top: 0;
+    border-top: 1px solid var(--ink-soft);
+  }
+
+  .notices p {
+    margin: 0;
+  }
+
+  .notice-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-4);
+    font-weight: 500;
+  }
+
+  .notice-license {
+    color: var(--accent-text);
+  }
+
+  .notice-copy {
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  .notice-use {
+    font-size: 0.875rem;
+  }
+</style>

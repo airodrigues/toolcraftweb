@@ -1,0 +1,207 @@
+---
+/**
+ * Home (spec §3.2, §9): hero, the privacy pitch, then every tool grouped by
+ * cluster, each group linking to its hub. Clusters and tools come from the
+ * catalog; nothing here restates them.
+ */
+import Base from '../layouts/Base.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { HUBS } from '../components/nav';
+import { getCluster, tools, toolsByCluster } from '../data/index';
+import { homeJsonLd } from '../lib/seo/jsonld';
+
+const groups = HUBS.map((hub) => ({ hub, cluster: getCluster(hub.id)!, list: toolsByCluster(hub.id) }));
+const plural = (n: number) => `${n} ${n === 1 ? 'tool' : 'tools'}`;
+---
+
+<Base
+  title="ToolCraftWeb — Free, private tools for files, data & CSS"
+  description="Convert images, reshape JSON and CSV, and build CSS values with free tools that run in your browser. No uploads, no sign-up, nothing leaves your device."
+  canonicalPath="/"
+  jsonLd={homeJsonLd()}
+>
+  <section class="hero container" aria-labelledby="home-title">
+    <div class="copy">
+      <p class="label-mono label-accent">Catalog · {plural(tools.length)}</p>
+      <h1 id="home-title">Free, private tools for files, data &amp; CSS, <em>crafted</em> to run in your browser.</h1>
+      <p class="lede">
+        Convert, clean and calculate without handing your files to anyone. Every tool does its work right here on
+        your device.
+      </p>
+      <nav class="jump" aria-label="Workbenches">
+        {
+          groups.map(({ hub, list }, i) => (
+            <a class={i === 0 ? 'btn' : 'btn-ghost'} href={`#${hub.id}`}>
+              {hub.name} <span class="jump-count">({list.length})</span>
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+
+    <aside class="proof card" aria-labelledby="proof-title">
+      <p class="label-mono" id="proof-title">Network log</p>
+      <p class="zero"><span>0</span> bytes</p>
+      <p class="zero-sub">uploaded while you use any tool.</p>
+      <ul class="facts label-mono">
+        <li><span aria-hidden="true">✓</span> Files stay on your device</li>
+        <li><span aria-hidden="true">✓</span> No account, no cookies</li>
+        <li><span aria-hidden="true">✓</span> Free, no watermarks</li>
+      </ul>
+    </aside>
+  </section>
+
+  {
+    groups.map(({ hub, cluster, list }) => (
+      <section class="container group" id={hub.id} aria-labelledby={`${hub.id}-title`}>
+        <div class="group-head">
+          <p class="label-mono label-accent">
+            Workbench {String(cluster.order).padStart(2, '0')} · {plural(list.length)}
+          </p>
+          <div class="group-title">
+            <h2 id={`${hub.id}-title`}>{cluster.name}</h2>
+            <span class="rule" aria-hidden="true" />
+            <a class="hub-link label-mono" href={hub.path}>
+              All {cluster.navLabel.toLowerCase()} tools <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="muted tagline">{cluster.tagline}</p>
+        </div>
+        <ul class="tool-grid" role="list">
+          {list.map((tool) => (
+            <li>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--s-10);
+    padding-block: var(--s-12) var(--s-10);
+    align-items: center;
+  }
+
+  .copy h1 {
+    margin-block: var(--s-3) var(--s-5);
+    max-width: 16ch;
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-4);
+    margin-top: var(--s-8);
+  }
+
+  .jump-count {
+    opacity: 0.8;
+  }
+
+  .proof {
+    padding: var(--s-8);
+    box-shadow: var(--shadow-offset-lg);
+  }
+
+  .proof .label-mono {
+    margin: 0;
+  }
+
+  .zero {
+    margin: var(--s-2) 0 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-3);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .zero span {
+    font-size: 2.6em;
+    font-style: italic;
+    color: var(--accent);
+    margin-right: 0.08em;
+  }
+
+  .zero-sub {
+    margin: var(--s-2) 0 var(--s-6);
+    color: var(--muted);
+  }
+
+  .facts {
+    margin: 0;
+    padding: var(--s-4) 0 0;
+    list-style: none;
+    border-top: var(--border-dashed);
+    color: var(--ink);
+  }
+
+  .facts li {
+    padding-block: 6px;
+  }
+
+  .facts span {
+    color: var(--accent-text);
+    margin-right: var(--s-2);
+  }
+
+  .group {
+    margin-top: var(--s-16);
+    scroll-margin-top: var(--s-6);
+  }
+
+  .group-head {
+    margin-bottom: var(--s-6);
+  }
+
+  .group-head > .label-mono {
+    margin: 0 0 var(--s-2);
+  }
+
+  .group-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .group-title h2 {
+    margin: 0;
+  }
+
+  .rule {
+    flex: 1 1 var(--s-8);
+    align-self: center;
+    height: 0;
+    border-top: var(--border);
+  }
+
+  .hub-link {
+    padding-block: var(--s-2);
+    color: var(--ink);
+    text-decoration-color: var(--accent);
+  }
+
+  .hub-link:hover {
+    color: var(--accent-text);
+  }
+
+  .tagline {
+    margin: var(--s-3) 0 0;
+    max-width: 60ch;
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      grid-template-columns: 1.35fr 1fr;
+      gap: var(--s-16);
+      padding-block: var(--s-16) var(--s-12);
+    }
+  }
+</style>

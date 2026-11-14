@@ -1,0 +1,110 @@
+---
+/**
+ * Not found. Astro emits dist/404.html, which Cloudflare Pages serves with a
+ * 404 status for any unknown path. `noindex`, no canonical.
+ */
+import Base from '../layouts/Base.astro';
+import { HUBS } from '../components/nav';
+import { clusters, toolsByCluster } from '../data/index';
+
+const taglines = new Map(clusters.map((c) => [c.id, c.tagline]));
+---
+
+<Base
+  title="Page not found | ToolCraftWeb"
+  description="This page does not exist. Browse the image converters, text and data tools, or CSS and design tools instead."
+  canonicalPath="/404/"
+  noindex
+>
+  <section class="nf container" aria-labelledby="nf-title">
+    <p class="label-mono label-accent">Error 404 · Not in the catalog</p>
+    <h1 id="nf-title">This page isn't on the workbench.</h1>
+    <p class="lede">
+      The address may have a typo, or the page may have moved. Every tool lives in one of the three workbenches below.
+    </p>
+
+    <ul class="hubs" role="list">
+      {
+        HUBS.map((hub, i) => (
+          <li>
+            <a class="card hub" href={hub.path}>
+              <span class="label-mono label-accent">
+                {String(i + 1).padStart(2, '0')} / {toolsByCluster(hub.id).length} tools
+              </span>
+              <span class="hub-name">{hub.name}</span>
+              <span class="muted hub-tagline">{taglines.get(hub.id)}</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="home">
+      <a class="btn-ghost" href="/">Back to the home page</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: var(--s-12) var(--s-8);
+  }
+
+  .nf h1 {
+    margin: var(--s-3) 0 var(--s-4);
+    max-width: 18ch;
+  }
+
+  .hubs {
+    display: grid;
+    gap: var(--s-5);
+    margin: var(--s-10) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    height: 100%;
+    padding-right: var(--s-12);
+  }
+
+  .hub-name {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .hub-tagline {
+    font-size: 0.9375rem;
+  }
+
+  .arrow {
+    position: absolute;
+    top: var(--s-5);
+    right: var(--s-5);
+    font-family: var(--font-mono);
+    font-size: var(--step-1);
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .hub:hover .arrow {
+    transform: translateX(4px);
+    color: var(--accent-text);
+  }
+
+  .home {
+    margin-top: var(--s-10);
+  }
+
+  @media (min-width: 1024px) {
+    .hubs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

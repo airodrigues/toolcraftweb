@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium webkit
+      # The webServer runs `npm run build` on Linux first; the headers projects serve dist/ with wrangler.
+      - run: npm run test:e2e
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Builds on Linux (verifying the native @resvg/resvg-js binary for the OG images),
+      # then asserts performance, accessibility and SEO >= 0.95 (mobile) and CLS <= 0.05.
+      - run: npm run build && npx @lhci/cli autorun
+      # Keep the Lighthouse reports (LHR JSON + HTML) so failures can be diagnosed
+      # from the real Linux run (layout-shifts, LCP element, etc.).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 14

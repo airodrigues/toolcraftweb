@@ -1,0 +1,216 @@
+---
+/**
+ * ICO converter (spec §7), shared by svg-to-ico and png-to-ico. The tool's
+ * `engineConfig.input` picks the source: an SVG file (or pasted SVG markup) or
+ * a PNG/JPG/WebP image. Size checkboxes (16–256 px, 16/32/48 checked), a
+ * preview strip with one PNG per size, and Download ICO. Raster sources
+ * smaller than the largest checked size get an upscale warning.
+ * Behaviour: ./ico.client.ts (engine: src/engines/image/ico.ts).
+ */
+import Dropzone from '../components/Dropzone.astro';
+import { DEFAULT_ICO_SIZES, ICO_SIZES } from '../engines/image/ico';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'ico'>;
+
+const { engine, config, slug } = Astro.props;
+const svg = config.input === 'svg';
+const checked = new Set<number>(DEFAULT_ICO_SIZES);
+---
+
+<div class="widget ico" data-widget={engine} data-input={config.input}>
+  {
+    svg ? (
+      <Dropzone
+        id={`${slug}-file`}
+        accept=".svg,image/svg+xml"
+        label="Drop an SVG file here or click to choose one"
+        hint="One .svg file. You can also paste SVG markup anywhere on this page."
+      />
+    ) : (
+      <Dropzone
+        id={`${slug}-file`}
+        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        label="Drop a PNG, JPG or WebP image here or click to choose one"
+        hint="One image. A square image of 256 × 256 px or more gives the sharpest icon."
+      />
+    )
+  }
+  <p class="ico-file" data-field="file-name" hidden></p>
+
+  <p class="ico-error" id={`${slug}-error`} data-field="error" hidden></p>
+  <ul class="ico-notices" data-field="notices" hidden></ul>
+
+  <fieldset class="widget-options ico-sizes" data-field="sizes">
+    <legend class="widget-options-label label-mono">Sizes in the ICO</legend>
+    {
+      ICO_SIZES.map((s) => (
+        <label class="opt">
+          <input type="checkbox" value={s} data-option="size" checked={checked.has(s)} /> {s} px
+        </label>
+      ))
+    }
+  </fieldset>
+
+  <div class="ico-output">
+    <div class="ico-output-head">
+      <p class="label-mono ico-output-label">02 — Output (every size in the ICO)</p>
+      <fieldset class="widget-options">
+        <legend class="widget-options-label label-mono">Preview surface</legend>
+        <label class="opt">
+          <input type="radio" name={`${slug}-surface`} value="light" data-option="surface" checked /> Light
+        </label>
+        <label class="opt"><input type="radio" name={`${slug}-surface`} value="dark" data-option="surface" /> Dark</label>
+      </fieldset>
+    </div>
+    <div class="ico-preview" data-field="preview" data-surface="light">
+      <ul class="ico-strip" data-field="strip" hidden></ul>
+      <p class="ico-empty" data-field="empty">The icon sizes appear here.</p>
+    </div>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>
+      {svg ? 'Open or drop an SVG file, or paste SVG markup' : 'Open or drop a PNG, JPG or WebP image'}
+    </p>
+    <div class="widget-actions">
+      <button type="button" class="btn" data-action="download">Download ICO</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ico-file[hidden],
+  .ico-error[hidden],
+  .ico-notices[hidden],
+  .ico-strip[hidden],
+  .ico-empty[hidden] {
+    display: none;
+  }
+
+  .ico-file {
+    margin: var(--s-2) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .ico-error,
+  .ico-notices {
+    margin: var(--s-4) 0 0;
+    padding: var(--s-3) var(--s-4);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ico-error {
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  .ico-notices {
+    display: grid;
+    gap: var(--s-2);
+    list-style: none;
+    border-left: 3px solid var(--muted);
+  }
+
+  .ico-sizes {
+    margin-top: var(--s-4);
+  }
+
+  .ico-output {
+    margin-top: var(--s-5);
+  }
+
+  .ico-output-label {
+    margin: 0;
+  }
+
+  .ico-output-head {
+    display: grid;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+  }
+
+  /*
+   * Checkerboard so transparent areas of each icon are visible. Fixed samples
+   * of the spec §8 card and ink colours (as in the SVG to PNG preview), not
+   * the live theme: it starts light in both themes, and Dark checks a light icon.
+   */
+  .ico-preview {
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+    padding: var(--s-4);
+    border: var(--border);
+    background-image:
+      linear-gradient(45deg, var(--ico-check) 25%, transparent 25%, transparent 75%, var(--ico-check) 75%),
+      linear-gradient(45deg, var(--ico-check) 25%, transparent 25%, transparent 75%, var(--ico-check) 75%);
+    background-position:
+      0 0,
+      8px 8px;
+    background-size: 16px 16px;
+  }
+
+  .ico-preview[data-surface='light'] {
+    --ico-check: rgba(27, 26, 23, 0.14);
+    --ico-label: #1b1a17;
+    background-color: #fffdf8;
+  }
+
+  .ico-preview[data-surface='dark'] {
+    --ico-check: rgba(237, 230, 216, 0.14);
+    --ico-label: #ede6d8;
+    background-color: #1f1c16;
+  }
+
+  .ico-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ico-strip :global(li) {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-1);
+    max-width: 100%;
+  }
+
+  .ico-strip :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .ico-strip :global(span) {
+    color: var(--ico-label);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .ico-empty {
+    margin: 0;
+    padding: var(--s-1) var(--s-2);
+    background: var(--card);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+</style>
+
+<script>
+  import { mountIco } from './ico.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="ico"]')) {
+    mountIco(root);
+  }
+</script>

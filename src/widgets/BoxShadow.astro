@@ -1,0 +1,475 @@
+---
+/**
+ * Box-shadow generator (spec §7): a list of shadow layers (add, remove,
+ * reorder with buttons, no drag), an editor for the selected layer (a slider
+ * paired with a number input per length, color, opacity, inset), a live
+ * preview on a light or dark surface, presets, and the CSS with Copy.
+ * State is shareable as `?s=` (src/engines/css/box-shadow.ts encodes it).
+ * The server renders the default preset so the page does not shift when the
+ * client takes over. Signed inputs (offsets, spread) have no inputmode:
+ * iOS's numeric keypad has no minus key. Behaviour: ./box-shadow.client.ts.
+ */
+import {
+  DEFAULT_PRESET,
+  LIMITS,
+  PRESETS,
+  describeLayer,
+  layerColor,
+  toCssDeclaration,
+  toCssValue,
+  type LengthField,
+} from '../engines/css/box-shadow';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'box-shadow'>;
+
+const { engine, slug } = Astro.props;
+
+const start = PRESETS.find((p) => p.name === DEFAULT_PRESET)!;
+const first = start.layers[0]!;
+
+const lengths: { field: LengthField; label: string }[] = [
+  { field: 'x', label: 'Horizontal offset (px)' },
+  { field: 'y', label: 'Vertical offset (px)' },
+  { field: 'blur', label: 'Blur (px)' },
+  { field: 'spread', label: 'Spread (px)' },
+];
+---
+
+<div class="widget bs" data-widget={engine}>
+  <fieldset class="widget-options bs-presets">
+    <legend class="widget-options-label label-mono">Presets</legend>
+    {
+      PRESETS.map((p, i) => (
+        <button
+          type="button"
+          class="bs-preset"
+          data-preset={i}
+          aria-pressed={p.name === DEFAULT_PRESET ? 'true' : 'false'}
+        >
+          {p.name}
+        </button>
+      ))
+    }
+  </fieldset>
+
+  <div class="bs-stage" data-field="stage" data-surface="light">
+    <div class="bs-card" data-field="preview" style={`box-shadow: ${toCssValue(start.layers)}`}>
+      <span class="label-mono">Preview</span>
+    </div>
+  </div>
+  <fieldset class="widget-options bs-surface">
+    <legend class="widget-options-label label-mono">Preview surface</legend>
+    <label class="opt"><input type="radio" name={`${slug}-surface`} value="light" data-surface-option checked /> Light</label>
+    <label class="opt"><input type="radio" name={`${slug}-surface`} value="dark" data-surface-option /> Dark</label>
+  </fieldset>
+
+  <fieldset class="bs-group">
+    <legend class="label-mono bs-legend">Layers</legend>
+    <ol class="bs-layers" data-field="layers" data-name={`${slug}-layer`}>
+      {
+        start.layers.map((l, i) => (
+          <li class="bs-layer">
+            <label class="bs-layer-pick">
+              <input type="radio" name={`${slug}-layer`} value={i} checked={i === 0} />
+              <span class="bs-swatch" aria-hidden="true" style={`box-shadow: inset 0 0 0 20px ${layerColor(l)}`} />
+              <span class="bs-layer-name">Layer {i + 1}</span>{' '}
+              <span class="bs-layer-desc">{describeLayer(l)}</span>
+            </label>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="bs-empty" data-field="empty" hidden>No layers. Add one to draw a shadow.</p>
+    <div class="bs-toolbar" role="group" aria-label="Layer actions">
+      <button type="button" class="btn-ghost" data-action="add">Add layer</button>
+      <button type="button" class="btn-ghost" data-action="up" disabled>Move up</button>
+      <button type="button" class="btn-ghost" data-action="down" disabled>Move down</button>
+      <button type="button" class="btn-ghost" data-action="remove">Remove</button>
+    </div>
+  </fieldset>
+
+  <fieldset class="bs-group bs-editor" data-field="editor">
+    <legend class="label-mono bs-legend" data-field="editor-legend">Edit layer 1</legend>
+    <div class="bs-sliders">
+      {
+        lengths.map(({ field, label }) => (
+          <div class="bs-slider">
+            <label class="label-mono" id={`${slug}-${field}-label`} for={`${slug}-${field}`}>
+              {label}
+            </label>
+            <div class="bs-slider-row">
+              <input
+                type="range"
+                min={LIMITS[field].min}
+                max={LIMITS[field].max}
+                step="1"
+                value={first[field]}
+                data-range={field}
+                aria-labelledby={`${slug}-${field}-label`}
+              />
+              <input
+                class="widget-input bs-num"
+                type="number"
+                inputmode={LIMITS[field].min < 0 ? undefined : 'numeric'}
+                id={`${slug}-${field}`}
+                min={LIMITS[field].min}
+                max={LIMITS[field].max}
+                step="1"
+                value={first[field]}
+                data-num={field}
+              />
+            </div>
+          </div>
+        ))
+      }
+      <div class="bs-slider">
+        <label class="label-mono" id={`${slug}-opacity-label`} for={`${slug}-opacity`}>Opacity (%)</label>
+        <div class="bs-slider-row">
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={Math.round(first.opacity * 100)}
+            data-range="opacity"
+            aria-labelledby={`${slug}-opacity-label`}
+          />
+          <input
+            class="widget-input bs-num"
+            type="number"
+            inputmode="numeric"
+            id={`${slug}-opacity`}
+            min="0"
+            max="100"
+            step="1"
+            value={Math.round(first.opacity * 100)}
+            data-num="opacity"
+          />
+        </div>
+      </div>
+    </div>
+    <div class="bs-color-row">
+      <div class="bs-color">
+        <label class="label-mono" for={`${slug}-color`}>Color</label>
+        <input type="color" id={`${slug}-color`} data-field="color" value={first.color.toLowerCase()} />
+        <span class="bs-hex" data-field="color-hex" aria-hidden="true">{first.color.toLowerCase()}</span>
+      </div>
+      <label class="opt"><input type="checkbox" data-field="inset" checked={first.inset} /> Inset (inner shadow)</label>
+    </div>
+  </fieldset>
+
+  <div class="bs-output">
+    <p class="label-mono bs-legend" id={`${slug}-css-label`}>CSS</p>
+    <pre class="bs-code" aria-labelledby={`${slug}-css-label`}><code data-field="css" aria-live="off">{toCssDeclaration(start.layers)}</code></pre>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-field="status" aria-live="off">1 layer</p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy CSS</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .bs-presets {
+    margin-bottom: var(--s-4);
+  }
+
+  .bs-preset {
+    min-height: 44px;
+    padding: 0 var(--s-3);
+    background: var(--paper);
+    border: 1px solid var(--muted);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition:
+      border-color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease);
+  }
+
+  .bs-preset:hover {
+    border-color: var(--ink);
+  }
+
+  .bs-preset[aria-pressed='true'] {
+    background: var(--card);
+    border-color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .bs-preset:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /*
+   * The preview surfaces are fixed samples of the two site themes (spec §8:
+   * Workshop paper/card/ink and Night Shift paper/card/ink), so the preview
+   * does not change when the site theme does.
+   */
+  .bs-stage {
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    padding: var(--s-10) var(--s-6);
+    overflow: hidden;
+    border: 1px dashed var(--ink-soft);
+    transition: background-color var(--dur) var(--ease);
+  }
+
+  .bs-stage[data-surface='light'] {
+    --bs-surface: #f4efe6;
+    --bs-card: #fffdf8;
+    --bs-ink: #1b1a17;
+  }
+
+  .bs-stage[data-surface='dark'] {
+    --bs-surface: #16140f;
+    --bs-card: #1f1c16;
+    --bs-ink: #ede6d8;
+  }
+
+  .bs-stage {
+    background: var(--bs-surface);
+  }
+
+  .bs-card {
+    display: grid;
+    place-items: center;
+    width: min(200px, 100%);
+    aspect-ratio: 8 / 5;
+    background: var(--bs-card);
+    color: var(--bs-ink);
+  }
+
+  .bs-surface {
+    margin-top: var(--s-3);
+  }
+
+  .bs-group {
+    min-width: 0;
+    margin: var(--s-5) 0 0;
+    padding: var(--s-4) 0 0;
+    border: 0;
+    border-top: 1px dashed var(--ink-soft);
+  }
+
+  .bs-legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 var(--s-3);
+    padding: 0;
+    color: var(--muted);
+  }
+
+  .bs-layers {
+    clear: both;
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The client rebuilds the layer list, and its nodes do not carry Astro's scope
+     attribute, so these rules are global below .bs-layers. */
+  .bs-layers :global(.bs-layer-pick) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+    min-height: 44px;
+    padding: var(--s-2) var(--s-3);
+    background: var(--paper);
+    border: 1px solid var(--muted);
+    cursor: pointer;
+  }
+
+  .bs-layers :global(.bs-layer-pick:hover) {
+    border-color: var(--ink);
+  }
+
+  .bs-layers :global(.bs-layer-pick:has(input:checked)) {
+    background: var(--card);
+    border-color: var(--ink);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .bs-layers :global(.bs-layer-pick:has(input:focus-visible)) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .bs-layers :global(.bs-layer-pick input) {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent-text);
+  }
+
+  .bs-layers :global(.bs-layer-pick input:focus-visible) {
+    outline: none;
+  }
+
+  .bs-layers :global(.bs-swatch) {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--muted);
+    flex: none;
+    /* The color is an inset shadow painted over a checkerboard, so its opacity shows. */
+    background-image:
+      linear-gradient(45deg, var(--ink-soft) 25%, transparent 25%, transparent 75%, var(--ink-soft) 75%),
+      linear-gradient(45deg, var(--ink-soft) 25%, transparent 25%, transparent 75%, var(--ink-soft) 75%);
+    background-position:
+      0 0,
+      4px 4px;
+    background-size: 8px 8px;
+  }
+
+  .bs-layers :global(.bs-layer-name) {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .bs-layers :global(.bs-layer-desc) {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .bs-empty {
+    clear: both;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .bs-empty[hidden],
+  .bs-editor[hidden] {
+    display: none;
+  }
+
+  .bs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-3);
+  }
+
+  .bs-sliders {
+    clear: both;
+    display: grid;
+    gap: var(--s-3) var(--s-5);
+  }
+
+  @media (min-width: 640px) {
+    .bs-sliders {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .bs-slider {
+    display: grid;
+    gap: var(--s-1);
+    min-width: 0;
+  }
+
+  .bs-slider > label {
+    color: var(--muted);
+  }
+
+  .bs-slider-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .bs-slider-row input[type='range'] {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--accent-text);
+  }
+
+  .bs-slider-row input[type='range']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .bs-num {
+    padding: 0 var(--s-2);
+  }
+
+  .bs-color-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+
+  .bs-color {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .bs-color > label {
+    color: var(--muted);
+  }
+
+  .bs-color input[type='color'] {
+    width: 56px;
+    height: 44px;
+    padding: 2px;
+    background: var(--card);
+    border: var(--border);
+    cursor: pointer;
+  }
+
+  .bs-color input[type='color']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .bs-hex {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .bs-output {
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px dashed var(--ink-soft);
+  }
+
+  .bs-output .bs-legend {
+    float: none;
+  }
+
+  .bs-code {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    background: var(--paper-sunk);
+    border-left: 3px solid var(--accent);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import { mountBoxShadow } from './box-shadow.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="box-shadow"]')) {
+    mountBoxShadow(root);
+  }
+</script>

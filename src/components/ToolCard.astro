@@ -1,0 +1,101 @@
+---
+import type { ToolDefinition } from '../data/schema';
+import ToolIcon from './ToolIcon.astro';
+
+interface Props {
+  tool: Pick<ToolDefinition, 'slug' | 'catalogNo'> & { seo: Pick<ToolDefinition['seo'], 'shortName' | 'tagline'> };
+  /** Heading level for the tool name; keep the page outline in order. */
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { tool, headingLevel: Heading = 'h3' } = Astro.props;
+---
+
+<a
+  class="card tool-card"
+  href={`/${tool.slug}/`}
+  aria-labelledby={`card-${tool.slug}-name`}
+  aria-describedby={`card-${tool.slug}-tagline`}
+>
+  <span class="top">
+    <span class="icon-box"><ToolIcon slug={tool.slug} size={26} /></span>
+    <span class="no label-mono" aria-hidden="true">No. {tool.catalogNo}</span>
+  </span>
+  <Heading class="name" id={`card-${tool.slug}-name`}>{tool.seo.shortName}</Heading>
+  <p class="tagline" id={`card-${tool.slug}-tagline`}>{tool.seo.tagline}</p>
+  <span class="go label-mono" aria-hidden="true">Open tool <span class="arrow">→</span></span>
+</a>
+
+<style>
+  .tool-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--s-5) var(--s-5) var(--s-4);
+  }
+
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-bottom: var(--s-5);
+  }
+
+  .icon-box {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: var(--border);
+    background: var(--paper);
+    color: var(--ink);
+    transition:
+      background-color var(--dur) var(--ease),
+      color var(--dur) var(--ease);
+  }
+
+  .no {
+    padding-top: 2px;
+    color: var(--accent-text);
+  }
+
+  .name {
+    margin: 0 0 var(--s-2);
+    font-size: var(--step-2);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+
+  .tagline {
+    flex: 1 0 auto;
+    margin: 0 0 var(--s-5);
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--s-3);
+    border-top: 1px dashed var(--ink-soft);
+    color: var(--ink);
+  }
+
+  .arrow {
+    font-size: 1rem;
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .tool-card:hover .icon-box {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tool-card:hover .arrow {
+    transform: translateX(4px);
+  }
+</style>

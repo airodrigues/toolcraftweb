@@ -1,0 +1,161 @@
+---
+/**
+ * File input styled as the dashed "01 — INPUT" dropzone (spec §7, §8).
+ * A real <input type="file"> sits inside the <label>, so click, keyboard and
+ * assistive tech all work natively. On change, drop or paste of files it
+ * dispatches `CustomEvent('tcw:files', { detail: File[], bubbles: true })`
+ * from the <label>; widgets listen on the label or any ancestor. Files are
+ * not filtered by `accept` here: the widget validates and explains rejects.
+ */
+interface Props {
+  id: string;
+  accept: string;
+  multiple?: boolean;
+  label: string;
+  hint: string;
+}
+
+const { id, accept, multiple = false, label, hint } = Astro.props;
+---
+
+<label class="dropzone tcw-dropzone" data-label="01 — Input" data-dropzone data-multiple={multiple ? '' : undefined}>
+  <input
+    class="visually-hidden"
+    type="file"
+    id={id}
+    accept={accept}
+    multiple={multiple}
+    aria-labelledby={`${id}-label`}
+    aria-describedby={`${id}-hint`}
+  />
+  <svg
+    class="dz-icon"
+    width="32"
+    height="32"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 15.5V4.5M7.5 8.8 12 4.4l4.5 4.4"></path>
+    <path d="M4.5 14.5v3.2c0 1 .8 1.8 1.8 1.8h11.4c1 0 1.8-.8 1.8-1.8v-3.2"></path>
+  </svg>
+  <span class="dz-label" id={`${id}-label`}>{label}</span>
+  <span class="dz-hint" id={`${id}-hint`}>{hint}</span>
+  <span class="dz-keys label-mono" aria-hidden="true">Click · Drop · <kbd>Ctrl</kbd>+<kbd>V</kbd></span>
+</label>
+
+<script>
+  import { isTextEntryTarget } from '../lib/client/paste';
+
+  function emit(zone: HTMLElement, list: FileList | File[] | null | undefined) {
+    let files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    if (!zone.hasAttribute('data-multiple')) files = files.slice(0, 1);
+    zone.dispatchEvent(new CustomEvent<File[]>('tcw:files', { detail: files, bubbles: true }));
+  }
+
+  function bind(zone: HTMLElement) {
+    const input = zone.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) return;
+
+    input.addEventListener('change', () => {
+      emit(zone, input.files);
+      input.value = ''; // allow re-selecting the same file
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        input.click();
+      }
+    });
+
+    let depth = 0;
+    zone.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      depth++;
+      zone.classList.add('is-dragover');
+    });
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    zone.addEventListener('dragleave', () => {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) zone.classList.remove('is-dragover');
+    });
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      depth = 0;
+      zone.classList.remove('is-dragover');
+      emit(zone, e.dataTransfer?.files);
+    });
+  }
+
+  const zones = Array.from(document.querySelectorAll<HTMLElement>('[data-dropzone]'));
+  zones.forEach(bind);
+
+  // Pasting files anywhere on the page feeds the first dropzone, unless the
+  // user is pasting into a text field (that paste belongs to the field). A
+  // paste with focus on a checkbox, radio or slider is still a file paste.
+  document.addEventListener('paste', (e) => {
+    const zone = zones[0];
+    const files = e.clipboardData?.files;
+    if (!zone || !files || files.length === 0) return;
+    if (isTextEntryTarget(e.target)) return;
+    e.preventDefault();
+    emit(zone, files);
+  });
+</script>
+
+<style>
+  .tcw-dropzone {
+    color: var(--ink);
+  }
+
+  /* The tab sits on the dropzone edge inside a widget card, so match the card. */
+  .dropzone.tcw-dropzone[data-label]::before {
+    background: var(--card);
+  }
+
+  .dz-icon {
+    color: var(--accent);
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .tcw-dropzone:hover .dz-icon,
+  .tcw-dropzone:global(.is-dragover) .dz-icon {
+    transform: translateY(-3px);
+  }
+
+  .dz-label {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .dz-hint {
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .dz-keys {
+    margin-top: var(--s-2);
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--muted);
+    border-bottom-width: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+  }
+</style>

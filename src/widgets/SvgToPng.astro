@@ -1,0 +1,289 @@
+---
+/**
+ * SVG → PNG (spec §7): open or drop an .svg file, or paste SVG code; scale
+ * 1×/2×/4×/8× or a custom width/height that keeps the SVG's ratio;
+ * transparent or solid background; preview on a checkerboard; Download PNG.
+ * Notices explain the 512 × 512 fallback size, external references (which
+ * browsers do not load) and files over 50 MB.
+ * Behaviour: ./svg-to-png.client.ts (shared pipeline in src/engines/image/).
+ */
+import CodeArea from '../components/CodeArea.astro';
+import Dropzone from '../components/Dropzone.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'svg-to-png'>;
+
+const { engine, slug } = Astro.props;
+
+const SCALES = [1, 2, 4, 8];
+---
+
+<div class="widget s2p" data-widget={engine}>
+  <fieldset class="widget-options s2p-source">
+    <legend class="widget-options-label label-mono">Input</legend>
+    <label class="opt"><input type="radio" name={`${slug}-source`} value="file" data-option="source" checked /> SVG file</label>
+    <label class="opt"><input type="radio" name={`${slug}-source`} value="code" data-option="source" /> SVG code</label>
+  </fieldset>
+
+  <div class="s2p-pane" data-field="file-pane">
+    <Dropzone
+      id={`${slug}-file`}
+      accept=".svg,image/svg+xml"
+      label="Drop an SVG file here or click to choose one"
+      hint="One .svg file. To paste markup instead, choose SVG code above."
+    />
+    <p class="s2p-file" data-field="file-name" hidden></p>
+  </div>
+
+  <div class="s2p-pane" data-field="code-pane" hidden>
+    <CodeArea
+      id={`${slug}-code`}
+      field="code"
+      label="01 — Input (SVG code)"
+      placeholder={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>'}
+      rows={8}
+    />
+  </div>
+
+  <p class="s2p-error" id={`${slug}-error`} data-field="error" hidden></p>
+  <ul class="s2p-notices" data-field="notices" hidden></ul>
+
+  <div class="s2p-options">
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Size</legend>
+      {
+        SCALES.map((s) => (
+          <label class="opt">
+            <input type="radio" name={`${slug}-size`} value={s} data-option="size" checked={s === 1} /> {s}×
+          </label>
+        ))
+      }
+      <label class="opt"><input type="radio" name={`${slug}-size`} value="custom" data-option="size" /> Custom</label>
+    </fieldset>
+
+    <div class="s2p-custom" data-field="custom" hidden>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-width`}>Width (px)</label>
+        <input
+          class="widget-input"
+          type="number"
+          inputmode="numeric"
+          id={`${slug}-width`}
+          data-field="width"
+          min="1"
+          max="16384"
+          step="1"
+          aria-describedby={`${slug}-ratio`}
+        />
+      </div>
+      <div class="widget-field">
+        <label class="label-mono" for={`${slug}-height`}>Height (px)</label>
+        <input
+          class="widget-input"
+          type="number"
+          inputmode="numeric"
+          id={`${slug}-height`}
+          data-field="height"
+          min="1"
+          max="16384"
+          step="1"
+          aria-describedby={`${slug}-ratio`}
+        />
+      </div>
+      <p class="s2p-ratio" id={`${slug}-ratio`}>The ratio stays locked to the SVG: change one side and the other follows.</p>
+    </div>
+
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Background</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-background`} value="transparent" data-option="background" checked /> Transparent
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-background`} value="color" data-option="background" /> Color
+      </label>
+      <input
+        class="s2p-color"
+        type="color"
+        value="#ffffff"
+        data-field="color"
+        aria-label="Background color"
+      />
+    </fieldset>
+  </div>
+
+  <div class="s2p-output">
+    <div class="s2p-output-head">
+      <p class="label-mono s2p-output-label" id={`${slug}-preview-label`}>02 — Output (PNG preview)</p>
+      <fieldset class="widget-options s2p-surface">
+        <legend class="widget-options-label label-mono">Preview surface</legend>
+        <label class="opt">
+          <input type="radio" name={`${slug}-surface`} value="light" data-option="surface" checked /> Light
+        </label>
+        <label class="opt"><input type="radio" name={`${slug}-surface`} value="dark" data-option="surface" /> Dark</label>
+      </fieldset>
+    </div>
+    <div class="s2p-preview" data-field="preview" data-surface="light">
+      <img data-field="preview-img" alt="" hidden />
+      <p class="s2p-empty" data-field="empty">The PNG preview appears here.</p>
+    </div>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Open or drop an SVG file, or paste SVG code</p>
+    <div class="widget-actions">
+      <button type="button" class="btn" data-action="download">Download PNG</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .s2p-source {
+    margin-bottom: var(--s-4);
+  }
+
+  .s2p-pane[hidden],
+  .s2p-error[hidden],
+  .s2p-notices[hidden],
+  .s2p-custom[hidden],
+  .s2p-file[hidden] {
+    display: none;
+  }
+
+  .s2p-file {
+    margin: var(--s-2) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .s2p-error,
+  .s2p-notices {
+    margin: var(--s-4) 0 0;
+    padding: var(--s-3) var(--s-4);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .s2p-error {
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  .s2p-notices {
+    display: grid;
+    gap: var(--s-2);
+    list-style: none;
+    border-left: 3px solid var(--muted);
+  }
+
+  .s2p-options {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+
+  .s2p-custom {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 10rem));
+    gap: var(--s-2) var(--s-3);
+  }
+
+  .s2p-ratio {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  .s2p-color {
+    width: 56px;
+    height: 44px;
+    padding: 2px;
+    background: var(--card);
+    border: var(--border);
+    cursor: pointer;
+  }
+
+  .s2p-color:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .s2p-output {
+    margin-top: var(--s-5);
+  }
+
+  .s2p-output-label {
+    margin: 0;
+  }
+
+  .s2p-output-head {
+    display: grid;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+  }
+
+  /*
+   * Checkerboard so transparent areas of the PNG are visible. The surfaces are
+   * fixed samples of the two site themes (spec §8 card and ink, as in the
+   * box-shadow preview), not the live theme: the preview starts light in both
+   * themes so a dark logo on a transparent background stays visible, and the
+   * Dark surface checks a light logo.
+   */
+  .s2p-preview {
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+    padding: var(--s-4);
+    border: var(--border);
+    background-image:
+      linear-gradient(45deg, var(--s2p-check) 25%, transparent 25%, transparent 75%, var(--s2p-check) 75%),
+      linear-gradient(45deg, var(--s2p-check) 25%, transparent 25%, transparent 75%, var(--s2p-check) 75%);
+    background-position:
+      0 0,
+      8px 8px;
+    background-size: 16px 16px;
+  }
+
+  .s2p-preview[data-surface='light'] {
+    --s2p-check: rgba(27, 26, 23, 0.14);
+    background-color: #fffdf8;
+  }
+
+  .s2p-preview[data-surface='dark'] {
+    --s2p-check: rgba(237, 230, 216, 0.14);
+    background-color: #1f1c16;
+  }
+
+  .s2p-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 22rem;
+    width: auto;
+    height: auto;
+  }
+
+  .s2p-preview img[hidden],
+  .s2p-empty[hidden] {
+    display: none;
+  }
+
+  .s2p-empty {
+    margin: 0;
+    padding: var(--s-1) var(--s-2);
+    background: var(--card);
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+</style>
+
+<script>
+  import { mountSvgToPng } from './svg-to-png.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="svg-to-png"]')) {
+    mountSvgToPng(root);
+  }
+</script>

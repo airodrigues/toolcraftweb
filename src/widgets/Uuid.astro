@@ -1,0 +1,107 @@
+---
+/**
+ * UUID v4 generator (spec §7): 1–1000 per click, uppercase / no hyphens /
+ * braces, copy all, download .txt. Behaviour: ./uuid.client.ts.
+ */
+import CodeArea from '../components/CodeArea.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'uuid'>;
+
+const { engine, slug } = Astro.props;
+---
+
+<div class="widget uuid" data-widget={engine}>
+  <form class="uuid-form" novalidate>
+    <p class="label-mono uuid-step">01 — Options</p>
+    <div class="uuid-row">
+      <div class="uuid-count">
+        <label class="label-mono" for={`${slug}-count`}>How many (1–1000)</label>
+        <input
+          id={`${slug}-count`}
+          data-field="count"
+          name="count"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="1000"
+          step="1"
+          value="10"
+        />
+      </div>
+      <button type="submit" class="btn">Generate</button>
+    </div>
+    <fieldset class="widget-options uuid-format">
+      <legend class="widget-options-label label-mono">Format</legend>
+      <label class="opt"><input type="checkbox" name="uppercase" /> Uppercase</label>
+      <label class="opt"><input type="checkbox" name="nohyphens" /> No hyphens</label>
+      <label class="opt"><input type="checkbox" name="braces" /> Braces {'{…}'}</label>
+    </fieldset>
+  </form>
+
+  <div class="uuid-out">
+    <CodeArea id={`${slug}-output`} field="output" label="02 — Output" readonly rows={10} />
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Generating…</p>
+    <div class="widget-actions">
+      <button type="button" class="btn-ghost" data-action="copy">Copy all</button>
+      <button type="button" class="btn-ghost" data-action="download">Download .txt</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .uuid-step {
+    margin: 0 0 var(--s-3);
+  }
+
+  .uuid-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s-3);
+  }
+
+  .uuid-count {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  .uuid-count label {
+    color: var(--muted);
+  }
+
+  .uuid-count input {
+    width: 9rem;
+    min-height: 44px;
+    padding: 0 var(--s-3);
+    background: var(--card);
+    border: var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 1rem;
+  }
+
+  .uuid-count input:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-offset);
+  }
+
+  .uuid-format {
+    margin-top: var(--s-4);
+  }
+
+  .uuid-out {
+    margin-top: var(--s-4);
+  }
+</style>
+
+<script>
+  import { mountUuid } from './uuid.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="uuid"]')) {
+    mountUuid(root);
+  }
+</script>

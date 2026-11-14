@@ -1,0 +1,157 @@
+---
+/**
+ * SVG → PDF (spec §7): open or drop an .svg file, or paste SVG code; page
+ * size Fit to drawing / A4 / Letter, portrait or landscape; Download PDF.
+ * The PDF is vector (jsPDF + svg2pdf.js, loaded on the first conversion).
+ * Notices explain the 512 × 512 fallback size, the references outside the
+ * file that are left out (never fetched), unsupported features and files
+ * over 50 MB. Behaviour: ./svg-to-pdf.client.ts (engine: src/engines/image/pdf.ts).
+ */
+import CodeArea from '../components/CodeArea.astro';
+import Dropzone from '../components/Dropzone.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'svg-to-pdf'>;
+
+const { engine, slug } = Astro.props;
+
+const PAGES = [
+  { value: 'fit', label: 'Fit to drawing' },
+  { value: 'a4', label: 'A4' },
+  { value: 'letter', label: 'Letter' },
+];
+---
+
+<div class="widget s2f" data-widget={engine}>
+  <fieldset class="widget-options s2f-source">
+    <legend class="widget-options-label label-mono">Input</legend>
+    <label class="opt"><input type="radio" name={`${slug}-source`} value="file" data-option="source" checked /> SVG file</label>
+    <label class="opt"><input type="radio" name={`${slug}-source`} value="code" data-option="source" /> SVG code</label>
+  </fieldset>
+
+  <div class="s2f-pane" data-field="file-pane">
+    <Dropzone
+      id={`${slug}-file`}
+      accept=".svg,image/svg+xml"
+      label="Drop an SVG file here or click to choose one"
+      hint="One .svg file. To paste markup instead, choose SVG code above."
+    />
+    <p class="s2f-file" data-field="file-name" hidden></p>
+  </div>
+
+  <div class="s2f-pane" data-field="code-pane" hidden>
+    <CodeArea
+      id={`${slug}-code`}
+      field="code"
+      label="01 — Input (SVG code)"
+      placeholder={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">…</svg>'}
+      rows={8}
+    />
+  </div>
+
+  <p class="s2f-error" id={`${slug}-error`} data-field="error" hidden></p>
+  <ul class="s2f-notices" data-field="notices" hidden></ul>
+
+  <div class="s2f-options">
+    <fieldset class="widget-options">
+      <legend class="widget-options-label label-mono">Page size</legend>
+      {
+        PAGES.map((p) => (
+          <label class="opt">
+            <input type="radio" name={`${slug}-page`} value={p.value} data-option="page" checked={p.value === 'fit'} />{' '}
+            {p.label}
+          </label>
+        ))
+      }
+    </fieldset>
+
+    <fieldset class="widget-options" data-field="orientation" disabled aria-describedby={`${slug}-orientation-hint`}>
+      <legend class="widget-options-label label-mono">Orientation</legend>
+      <label class="opt">
+        <input type="radio" name={`${slug}-orientation`} value="portrait" data-option="orientation" checked /> Portrait
+      </label>
+      <label class="opt">
+        <input type="radio" name={`${slug}-orientation`} value="landscape" data-option="orientation" /> Landscape
+      </label>
+      <p class="s2f-hint" id={`${slug}-orientation-hint`} data-field="orientation-hint">
+        Fit to drawing makes the page the drawing’s own shape. Choose A4 or Letter to pick an orientation.
+      </p>
+    </fieldset>
+  </div>
+
+  <div class="widget-bar">
+    <p class="widget-stats label-mono" data-stats>Open or drop an SVG file, or paste SVG code</p>
+    <div class="widget-actions">
+      <button type="button" class="btn" data-action="download">Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .s2f-source {
+    margin-bottom: var(--s-4);
+  }
+
+  .s2f-pane[hidden],
+  .s2f-error[hidden],
+  .s2f-notices[hidden],
+  .s2f-file[hidden],
+  .s2f-hint[hidden] {
+    display: none;
+  }
+
+  .s2f-file {
+    margin: var(--s-2) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .s2f-error,
+  .s2f-notices {
+    margin: var(--s-4) 0 0;
+    padding: var(--s-3) var(--s-4);
+    background: var(--paper-sunk);
+    color: var(--ink);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  .s2f-error {
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono);
+  }
+
+  .s2f-notices {
+    display: grid;
+    gap: var(--s-2);
+    list-style: none;
+    border-left: 3px solid var(--muted);
+  }
+
+  .s2f-options {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+  }
+
+  .s2f-hint {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+
+  fieldset:disabled .opt {
+    cursor: not-allowed;
+  }
+</style>
+
+<script>
+  import { mountSvgToPdf } from './svg-to-pdf.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="svg-to-pdf"]')) {
+    mountSvgToPdf(root);
+  }
+</script>

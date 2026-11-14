@@ -1,0 +1,170 @@
+---
+/**
+ * px ↔ rem converter (spec §7): px-to-rem-converter and rem-to-px-converter
+ * share this widget; the direction comes from `config.direction`. A live
+ * single-value converter with a root font size (default 16, or `?base=`), a
+ * link to the opposite converter, and a batch box (one value per line).
+ * The reference table is page content (the tool's `content.table`).
+ * Behaviour: ./px-rem.client.ts.
+ */
+import CodeArea from '../components/CodeArea.astro';
+import type { WidgetProps } from './registry';
+
+type Props = WidgetProps<'px-rem'>;
+
+const { engine, config, slug } = Astro.props;
+const toRem = config.direction === 'px-to-rem';
+const from = toRem ? 'px' : 'rem';
+const to = toRem ? 'rem' : 'px';
+const fromName = toRem ? 'Pixels (px)' : 'Rem';
+const sibling = toRem
+  ? { href: '/rem-to-px-converter/', label: 'Swap: convert rem to px' }
+  : { href: '/px-to-rem-converter/', label: 'Swap: convert px to rem' };
+const batchPlaceholder = toRem ? '12\n14px\n18\n24' : '0.75\n0.875rem\n1.125\n1.5';
+---
+
+<div class="widget pxrem" data-widget={engine} data-direction={config.direction}>
+  <div class="pxrem-inputs">
+    <div class="widget-field">
+      <label class="label-mono" for={`${slug}-value`}>01 — {fromName}</label>
+      <input
+        class="widget-input pxrem-value"
+        id={`${slug}-value`}
+        data-field="value"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder={toRem ? 'e.g. 24' : 'e.g. 1.5'}
+        aria-describedby={`${slug}-formula`}
+      />
+    </div>
+    <div class="widget-field">
+      <label class="label-mono" for={`${slug}-base`}>Root font size (px)</label>
+      <input
+        class="widget-input pxrem-base"
+        id={`${slug}-base`}
+        data-field="base"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        spellcheck="false"
+        value="16"
+      />
+    </div>
+  </div>
+
+  <div class="pxrem-result" data-field="single">
+    <div class="pxrem-answer">
+      <p class="label-mono pxrem-result-label" id={`${slug}-result-label`}>02 — Result ({to})</p>
+      <output
+        class="pxrem-output"
+        data-field="result"
+        for={`${slug}-value ${slug}-base`}
+        aria-labelledby={`${slug}-result-label`}
+        aria-live="off">—</output
+      >
+      <p class="pxrem-formula" id={`${slug}-formula`} data-field="formula">Type a value in {from}</p>
+    </div>
+    <button type="button" class="btn-ghost" data-action="copy">Copy</button>
+  </div>
+
+  <p class="pxrem-swap">
+    <a href={sibling.href} data-field="swap">{sibling.label}</a>
+  </p>
+
+  <div class="pxrem-batch" data-field="batch">
+    <div class="widget-panes">
+      <CodeArea
+        id={`${slug}-batch-input`}
+        field="batch-input"
+        label="03 — Batch: one value per line"
+        placeholder={batchPlaceholder}
+        rows={6}
+      />
+      <CodeArea id={`${slug}-batch-output`} field="batch-output" label={`04 — Batch result (${to})`} readonly rows={6} />
+    </div>
+    <div class="widget-bar">
+      <p class="widget-stats label-mono" data-stats>Paste values to convert them all at once</p>
+      <div class="widget-actions">
+        <button type="button" class="btn-ghost" data-action="copy">Copy</button>
+        <button type="button" class="btn-ghost" data-action="download">Download .txt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .pxrem-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    /* A label that wraps on a narrow screen must not push its input out of line. */
+    align-items: end;
+    gap: var(--s-3);
+  }
+
+  .pxrem-value {
+    font-size: 1.25rem;
+  }
+
+  .pxrem-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+    padding: var(--s-4);
+    background: var(--paper-sunk);
+    border-left: 3px solid var(--accent);
+  }
+
+  .pxrem-answer {
+    min-width: 0;
+  }
+
+  .pxrem-result-label {
+    margin: 0 0 var(--s-1);
+    color: var(--muted);
+  }
+
+  .pxrem-output {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .pxrem-formula {
+    margin: var(--s-1) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .pxrem-swap {
+    margin: var(--s-3) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .pxrem-swap a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .pxrem-batch {
+    margin-top: var(--s-2);
+  }
+</style>
+
+<script>
+  import { mountPxRem } from './px-rem.client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-widget="px-rem"]')) {
+    mountPxRem(root);
+  }
+</script>

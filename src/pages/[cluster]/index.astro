@@ -1,0 +1,220 @@
+---
+/**
+ * Cluster hub template (spec §6, §9): H1 = cluster name, tagline, the tool
+ * grid, then the intro copy with the hub sidebar ad slot. The grid comes
+ * before the long intro so the tools themselves are on the first screen.
+ */
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ToolCard from '../../components/ToolCard.astro';
+import { clusters, toolsByCluster, type Cluster } from '../../data/index';
+import { renderMarkdown } from '../../lib/markdown';
+import { hubCrumbs, hubJsonLd, ogPath } from '../../lib/seo/jsonld';
+
+export function getStaticPaths() {
+  return clusters.map((cluster) => ({ params: { cluster: cluster.id }, props: { cluster } }));
+}
+
+interface Props {
+  cluster: Cluster;
+}
+
+const { cluster } = Astro.props;
+const list = toolsByCluster(cluster.id);
+const crumbs = hubCrumbs(cluster);
+const count = `${list.length} ${list.length === 1 ? 'tool' : 'tools'}`;
+---
+
+<Base
+  title={cluster.seoTitle}
+  description={cluster.metaDescription}
+  canonicalPath={`/${cluster.id}/`}
+  ogImage={ogPath(cluster.id)}
+  jsonLd={hubJsonLd(cluster, list)}
+  breadcrumbs={crumbs}
+>
+  <Breadcrumbs crumbs={crumbs} />
+
+  <section class="hero container" aria-labelledby="hub-title">
+    <div class="hero-copy">
+      <p class="label-mono label-accent">Workbench {String(cluster.order).padStart(2, '0')} · {count}</p>
+      <h1 id="hub-title">{cluster.name}</h1>
+      <p class="lede">{cluster.tagline}</p>
+    </div>
+
+    <dl class="spec card">
+      <div>
+        <dt class="label-mono">Tools</dt>
+        <dd>{list.length}</dd>
+      </div>
+      <div>
+        <dt class="label-mono">Runs</dt>
+        <dd>In your browser</dd>
+      </div>
+      <div>
+        <dt class="label-mono">Uploads</dt>
+        <dd>None</dd>
+      </div>
+      <div>
+        <dt class="label-mono">Price</dt>
+        <dd>Free, no sign-up</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="container tools" aria-labelledby="tools-title">
+    <div class="section-head">
+      <h2 id="tools-title">The tools</h2>
+      <span class="rule" aria-hidden="true"></span>
+      <span class="label-mono muted">{count}</span>
+    </div>
+    {
+      list.length > 0 ? (
+        <ul class="tool-grid" role="list">
+          {list.map((tool) => (
+            <li>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="empty">
+          <p class="label-mono">Status · in the workshop</p>
+          <p>The tools for this workbench are being built and calibrated. Check back soon.</p>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="container about" aria-labelledby="about-title">
+    <div class="about-main">
+      <div class="section-head">
+        <h2 id="about-title">About this workbench</h2>
+        <span class="rule" aria-hidden="true"></span>
+      </div>
+      <div class="prose" set:html={renderMarkdown(cluster.intro)} />
+    </div>
+    <AdSlot placement="hub-sidebar" />
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--s-8);
+    align-items: end;
+    padding-block: var(--s-8) var(--s-12);
+  }
+
+  .hero-copy h1 {
+    margin: var(--s-3) 0 var(--s-4);
+  }
+
+  .hero-copy .lede {
+    margin: 0;
+  }
+
+  .spec {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    box-shadow: var(--shadow-offset-lg);
+  }
+
+  .spec > div {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .spec > div:nth-child(odd) {
+    border-right: 1px solid var(--ink-soft);
+  }
+
+  .spec > div:nth-child(n + 3) {
+    border-top: 1px solid var(--ink-soft);
+  }
+
+  .spec dt {
+    color: var(--muted);
+  }
+
+  .spec dd {
+    margin: var(--s-1) 0 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-4);
+    margin-bottom: var(--s-6);
+  }
+
+  .section-head h2 {
+    margin: 0;
+    flex: none;
+  }
+
+  .rule {
+    flex: 1 1 auto;
+    align-self: center;
+    height: 0;
+    border-top: var(--border);
+  }
+
+  .empty {
+    padding: var(--s-8) var(--s-6);
+    border: var(--border-dashed);
+    background:
+      repeating-linear-gradient(-45deg, transparent 0 10px, var(--grid) 10px 11px),
+      var(--card);
+  }
+
+  .empty .label-mono {
+    margin: 0 0 var(--s-2);
+    color: var(--accent-text);
+  }
+
+  .empty p:last-child {
+    margin: 0;
+    max-width: 52ch;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--step-1);
+    line-height: 1.4;
+  }
+
+  .about {
+    display: grid;
+    gap: var(--s-8);
+    margin-top: var(--s-16);
+  }
+
+  .about-main {
+    min-width: 0;
+  }
+
+  .about .prose {
+    font-size: 1.0625rem;
+  }
+
+  @media (min-width: 1024px) {
+    .hero {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--s-16);
+      padding-block: var(--s-10) var(--s-16);
+    }
+
+    /* Sidebar column only exists while the ad slot renders. */
+    .about:has(:global(.ad-slot)) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--s-12);
+      align-items: start;
+    }
+  }
+</style>
