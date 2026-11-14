@@ -4,10 +4,20 @@
  * can be used for both the @font-face rules and the <link rel="preload"> tag.
  *
  * Each family also gets a metric-matched fallback face built from a local
- * system font ("Fraunces Fallback" from Georgia, …). It sits second in the
- * font stacks (tokens.css), so text set in the fallback already takes the
- * web font's width and line height, and the swap does not reflow the page
- * (CLS). Overrides follow the Next.js/fontaine formula from the fonts'
+ * system font ("Fraunces Fallback" from Georgia, …). It sits right after the
+ * web font in the font stacks (tokens.css), so text set in the fallback
+ * already takes the web font's width and line height, and the swap does not
+ * reflow the page (CLS).
+ *
+ * The local() lists cover Windows/macOS, Linux and Android. Linux and Android
+ * have no Georgia, Arial or Courier New; a face whose local() fonts are all
+ * missing is skipped, the text falls through to an uncorrected system font
+ * (DejaVu Sans on Ubuntu, ~15% wider than Plex), and the swap reflows. Each
+ * list only holds fonts with (near-)identical widths, so one set of overrides
+ * fits all of them: Liberation Sans and Arimo share Arial's metrics and Roboto
+ * is within 0.3%; every listed monospace font is 0.6 em wide. Serifs differ,
+ * so the display font gets one face per width class (Georgia, Times-metric,
+ * Noto Serif), listed in that order in the stack. Overrides follow the Next.js/fontaine formula from the fonts'
  * published metrics (@capsizecss/metrics; xWidthAvg = average character
  * width weighted for English text):
  *   size-adjust     = (font.xWidthAvg / font.unitsPerEm) / (fallback.xWidthAvg / fallback.unitsPerEm)
@@ -63,28 +73,76 @@ interface Fallback {
 const GEORGIA: Metrics = { ascent: 1878, descent: -449, lineGap: 0, unitsPerEm: 2048, xWidthAvg: 913 };
 const ARIAL: Metrics = { ascent: 1854, descent: -434, lineGap: 67, unitsPerEm: 2048, xWidthAvg: 913 };
 const COURIER_NEW: Metrics = { ascent: 1705, descent: -615, lineGap: 0, unitsPerEm: 2048, xWidthAvg: 1229 };
+/** Times New Roman; Liberation Serif and Tinos share its metrics. */
+const TIMES: Metrics = { ascent: 1825, descent: -443, lineGap: 87, unitsPerEm: 2048, xWidthAvg: 832 };
+const NOTO_SERIF: Metrics = { ascent: 1069, descent: -293, lineGap: 0, unitsPerEm: 1000, xWidthAvg: 481 };
+
+const FRAUNCES: Metrics = { ascent: 1956, descent: -510, lineGap: 0, unitsPerEm: 2000, xWidthAvg: 938 };
+// Headings are bold at a large optical size, and the fallbacks are regular
+// serifs with synthetic bold. Measured in Chromium on the four tool pages
+// (h1 and h2, 390 px and 1366 px wide), the formula alone left the Georgia
+// fallback about 4% narrower than Fraunces; the same correction is applied to
+// the other serif fallbacks.
+const DISPLAY_WIDTH_CORRECTION = 1.04;
 
 export const fallbacks: Fallback[] = [
   {
     family: 'Fraunces Fallback',
     local: ['Georgia'],
-    font: { ascent: 1956, descent: -510, lineGap: 0, unitsPerEm: 2000, xWidthAvg: 938 },
+    font: FRAUNCES,
     system: GEORGIA,
-    // Headings are bold at a large optical size, and the fallback is Georgia
-    // regular with synthetic bold. Measured in Chromium on the four tool pages
-    // (h1 and h2, 390 px and 1366 px wide), the formula alone left the
-    // fallback text about 4% narrower than Fraunces.
-    widthCorrection: 1.04,
+    widthCorrection: DISPLAY_WIDTH_CORRECTION,
+  },
+  {
+    // Linux (fonts-liberation ships with Chrome; Tinos on ChromeOS).
+    family: 'Fraunces Fallback Times',
+    local: ['Liberation Serif', 'LiberationSerif', 'Tinos', 'Tinos-Regular', 'Times New Roman', 'TimesNewRomanPSMT'],
+    font: FRAUNCES,
+    system: TIMES,
+    widthCorrection: DISPLAY_WIDTH_CORRECTION,
+  },
+  {
+    // Android's system serif.
+    family: 'Fraunces Fallback Noto',
+    local: ['Noto Serif', 'Noto Serif Regular', 'NotoSerif-Regular'],
+    font: FRAUNCES,
+    system: NOTO_SERIF,
+    widthCorrection: DISPLAY_WIDTH_CORRECTION,
   },
   {
     family: 'IBM Plex Sans Fallback',
-    local: ['Arial', 'ArialMT'],
+    local: [
+      'Arial',
+      'ArialMT',
+      'Liberation Sans',
+      'LiberationSans',
+      'Arimo',
+      'Arimo-Regular',
+      'Roboto',
+      'Roboto Regular',
+      'Roboto-Regular',
+    ],
     font: { ascent: 1025, descent: -275, lineGap: 0, unitsPerEm: 1000, xWidthAvg: 451 },
     system: ARIAL,
   },
   {
     family: 'JetBrains Mono Fallback',
-    local: ['Courier New', 'CourierNewPSMT'],
+    local: [
+      'Courier New',
+      'CourierNewPSMT',
+      'Liberation Mono',
+      'LiberationMono',
+      'Cousine',
+      'Cousine-Regular',
+      'DejaVu Sans Mono',
+      'DejaVuSansMono',
+      'Droid Sans Mono',
+      'DroidSansMono',
+      'Noto Sans Mono',
+      'NotoSansMono-Regular',
+      'Roboto Mono',
+      'RobotoMono-Regular',
+    ],
     font: { ascent: 1020, descent: -300, lineGap: 0, unitsPerEm: 1000, xWidthAvg: 600 },
     system: COURIER_NEW,
   },

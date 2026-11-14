@@ -60,7 +60,9 @@
 :root {
   /* type */
   /* Each web font is followed by its metric-matched fallback (src/styles/fonts.ts) to avoid layout shift on swap. */
-  --font-display: 'Fraunces', 'Fraunces Fallback', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-display:
+    'Fraunces', 'Fraunces Fallback', 'Fraunces Fallback Times', 'Fraunces Fallback Noto', 'Iowan Old Style',
+    'Palatino Linotype', Georgia, serif;
   --font-body: 'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono:
     'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;

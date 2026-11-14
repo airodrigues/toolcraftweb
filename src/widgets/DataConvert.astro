@@ -208,6 +208,18 @@ const ext = mode.to.toLowerCase();
     font-size: var(--step--1);
   }
 
+  /*
+   * On phones the hint gets its own line. Around 412 px wide it fits beside the
+   * links with only ~4 px to spare, so whether it wrapped depended on the font:
+   * a wider fallback wrapped it, the web font pulled it back up, and the jump
+   * shifted the panes below (CLS).
+   */
+  @media (max-width: 30rem) {
+    .dc-hint {
+      flex-basis: 100%;
+    }
+  }
+
   .dc-link:focus-visible,
   .dc-file:has(input:focus-visible) {
     outline: 2px solid var(--accent);
