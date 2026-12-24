@@ -1,4 +1,4 @@
-# Toolcraft
+# ![Toolcraft](./.github/capa.jpg)
 
 Uma coleção de ferramentas que processam dados no próprio navegador. Converta uma tabela CSV em JSON, transforme um PNG em WebP ou ajuste uma sombra e copie o CSS gerado.
 
